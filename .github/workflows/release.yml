@@ -52,10 +52,16 @@ jobs:
           path: www
       - run: npm install
       - name: Build Windows portable & NSIS installer
+        shell: bash
         env:
-          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
-        run: npx electron-builder --win portable nsis --x64 --publish never
+          WIN_CSC_LINK_VAL: ${{ secrets.WIN_CSC_LINK }}
+          WIN_CSC_PASS_VAL: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$WIN_CSC_LINK_VAL" ]]; then
+            export CSC_LINK="$WIN_CSC_LINK_VAL"
+            export CSC_KEY_PASSWORD="$WIN_CSC_PASS_VAL"
+          fi
+          npx electron-builder --win portable nsis --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: windows-dist
@@ -102,10 +108,16 @@ jobs:
       - run: npm install
       - name: Build macOS DMG (arm64 + x64)
         env:
-          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
-          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
-          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' && 'true' || 'false' }}
-        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+          MAC_CSC_LINK_VAL: ${{ secrets.MAC_CSC_LINK }}
+          MAC_CSC_PASS_VAL: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$MAC_CSC_LINK_VAL" ]]; then
+            export CSC_LINK="$MAC_CSC_LINK_VAL"
+            export CSC_KEY_PASSWORD="$MAC_CSC_PASS_VAL"
+          else
+            export CSC_IDENTITY_AUTO_DISCOVERY=false
+          fi
+          npx electron-builder --mac dmg --arm64 --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: macos-dist
@@ -222,8 +234,8 @@ jobs:
           WebGL(Three.js) PBR 3D 엔진, 36종 원소, 60+ 실제 화학 반응, 수용액 pH·앙금 실험실, 에너지 다이어그램, 12종 학습 미션, 한/영 다국어를 탑재한 상용 수준의 멀티플랫폼 릴리즈입니다.
 
           ### 플랫폼별 다운로드
-          - **Windows (무설치 포터블)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64-portable.exe\`
-          - **Windows (설치 마법사)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64-nsis.exe\`
+          - **Windows (무설치 포터블)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64-Portable.exe\`
+          - **Windows (설치 마법사)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64-Setup.exe\`
           - **Linux (AppImage)**: \`Chemistry-3D-Lab-${TAG}-Linux-x86_64.AppImage\`
           - **Linux (Debian/Ubuntu)**: \`Chemistry-3D-Lab-${TAG}-Linux-amd64.deb\`
           - **macOS (Apple Silicon)**: \`Chemistry-3D-Lab-${TAG}-macOS-arm64.dmg\`

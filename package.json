@@ -3,7 +3,10 @@
   "version": "2.0.0",
   "description": "Commercial-grade 3D Interactive Chemistry Reaction Lab (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Missions, Multi-Platform)",
   "main": "electron/main.js",
-  "author": "knoxxr",
+  "author": {
+    "name": "knoxxr",
+    "email": "knoxxr@users.noreply.github.com"
+  },
   "license": "MIT",
   "scripts": {
     "dev": "vite",
@@ -59,13 +62,16 @@
           "arch": ["x64"]
         }
       ],
-      "icon": "assets/icon.png",
-      "artifactName": "Chemistry-3D-Lab-v${version}-Windows-${arch}-${target}.${ext}"
+      "icon": "assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "Chemistry-3D-Lab-v${version}-Windows-${arch}-Portable.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "artifactName": "Chemistry-3D-Lab-v${version}-Windows-${arch}-Setup.${ext}"
     },
     "linux": {
       "target": [
@@ -91,6 +97,7 @@
       ],
       "category": "public.app-category.education",
       "icon": "assets/icon.png",
+      "identity": null,
       "artifactName": "Chemistry-3D-Lab-v${version}-macOS-${arch}.${ext}"
     }
   }
