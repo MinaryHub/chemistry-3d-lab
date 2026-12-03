@@ -1,8 +1,15 @@
-# 3D 원소 조합 화학 반응실 (3D Chemistry Reaction Lab)
+# 3D 원소 조합 화학 반응실 (Chemistry 3D Lab)
 
-화학 원소 기호들을 자유롭게 조합하고 온도, 고압·촉매, 전기 방전(점화) 조건을 조절해 실제 화학 반응과 3D 분자 구조·결정 격자를 생생하게 관찰할 수 있는 인터랙티브 3D 웹 애플리케이션입니다.
+화학 원소 기호들을 자유롭게 조합하고 온도, 고압·촉매, 전기 방전(점화) 조건을 조절해 실제 화학 반응과 3D 분자 구조·결정 격자를 생생하게 관찰할 수 있는 멀티플랫폼 3D 화학 반응 시뮬레이터입니다.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fknoxxr%2Fchemistry-3d-lab)
+## 다운로드 (Releases)
+
+[GitHub Releases](https://github.com/knoxxr/chemistry-3d-lab/releases) 페이지에서 OS별 빌드 파일을 바로 다운로드할 수 있습니다 (인터넷 없이 100% 오프라인 실행 지원):
+
+- **Windows (x64)**: `Chemistry-3D-Lab-v1.0.0-Windows-x64.exe` (무설치 포터블 실행 파일)
+- **Linux (x64)**: `Chemistry-3D-Lab-v1.0.0-Linux-x64.AppImage` (`chmod +x` 후 실행)
+- **macOS (Apple Silicon / Intel)**: `Chemistry-3D-Lab-v1.0.0-macOS-arm64.dmg` / `x64.dmg`
+- **Android**: `Chemistry-3D-Lab-v1.0.0-Android.apk`
 
 ## 주요 기능
 
@@ -16,12 +23,13 @@
   - 드래그 360° 회전, 스크롤 확대/축소, 자동 회전
   - **공-막대(Ball & Stick)** / **공간 채움(Space-Filling)** / **전자 궤도(Valence Orbitals)** 보기 전환
   - 다크 / 라이트 테마 전환 및 Web Audio API 합성 효과음
-- **반응 분석 & 발견 도감**: 균형 화학 반응식, 발열/흡열 엔탈피(ΔH), 결합 방식, 3D 분자 기하구조, 실생활 과학 해설 제공
 
-## 로컬 실행
-
-별도의 빌드 도구 없이 `index.html`을 브라우저에서 바로 열거나 정적 서버로 실행할 수 있습니다.
+## 직접 빌드하기
 
 ```bash
-npx serve .
+npm install
+npm start            # 데스크톱 개발 실행
+npm run build:win    # Windows (.exe)
+npm run build:linux  # Linux (.AppImage)
+npm run build:mac    # macOS (.dmg)
 ```

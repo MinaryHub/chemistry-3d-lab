@@ -1,0 +1,71 @@
+{
+  "name": "chemistry-3d-lab",
+  "version": "1.0.0",
+  "description": "Interactive 3D Chemistry Reaction Lab for Windows, Linux, macOS, and Android",
+  "main": "electron/main.js",
+  "author": "knoxxr",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win portable --x64 --publish never",
+    "build:linux": "electron-builder --linux AppImage --x64 --publish never",
+    "build:mac": "electron-builder --mac dmg --arm64 --x64 --publish never",
+    "cap:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.1.2",
+    "@capacitor/core": "6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.1.2",
+    "electron": "32.2.5",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "io.knoxxr.chemistry3dlab",
+    "productName": "Chemistry 3D Lab",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "www/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "icon": "assets/icon.png",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.png",
+      "artifactName": "Chemistry-3D-Lab-v${version}-Windows-${arch}.exe"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        }
+      ],
+      "category": "Education",
+      "icon": "assets/icon.png",
+      "artifactName": "Chemistry-3D-Lab-v${version}-Linux-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["arm64", "x64"]
+        }
+      ],
+      "category": "public.app-category.education",
+      "icon": "assets/icon.png",
+      "identity": null,
+      "artifactName": "Chemistry-3D-Lab-v${version}-macOS-${arch}.${ext}"
+    }
+  }
+}
