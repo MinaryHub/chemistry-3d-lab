@@ -1,13 +1,15 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('path');
 
+let mainWindow = null;
+
 function createWindow() {
-  const win = new BrowserWindow({
-    width: 1360,
-    height: 860,
-    minWidth: 880,
-    minHeight: 620,
-    title: '3D 원소 조합 화학 반응실',
+  mainWindow = new BrowserWindow({
+    width: 1400,
+    height: 880,
+    minWidth: 920,
+    minHeight: 640,
+    title: '3D 원소 조합 화학 반응실 v2.0',
     backgroundColor: '#0b1120',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,
@@ -19,18 +21,41 @@ function createWindow() {
     }
   });
 
-  win.loadFile(path.join(__dirname, '..', 'www', 'index.html'));
+  mainWindow.loadFile(path.join(__dirname, '..', 'www', 'index.html'));
 
-  win.once('ready-to-show', () => {
-    win.show();
+  mainWindow.once('ready-to-show', () => {
+    mainWindow.show();
   });
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://') || url.startsWith('http://')) {
       shell.openExternal(url);
     }
     return { action: 'deny' };
   });
+
+  const template = [
+    {
+      label: 'File',
+      submenu: [
+        { role: 'reload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'quit' }
+      ]
+    },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'resetZoom' },
+        { role: 'zoomIn' },
+        { role: 'zoomOut' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' }
+      ]
+    }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
 app.whenReady().then(() => {

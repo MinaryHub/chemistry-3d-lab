@@ -1,64 +1,110 @@
-name: Build & Release Multi-Platform
+name: QA, Build & Release Multi-Platform
 
 on:
   push:
+    branches: [main]
     tags:
       - 'v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.0)'
+        description: 'Release tag (e.g. v2.0.0)'
         required: false
-        default: 'v1.0.0'
+        default: 'v2.0.0'
 
 permissions:
   contents: write
 
 jobs:
-  build-windows:
-    name: Build Windows (x64 .exe)
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm install
-      - name: Build Windows portable executable
-        run: npx electron-builder --win portable --x64 --publish never
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-dist
-          path: dist/*.exe
-
-  build-linux:
-    name: Build Linux (x64 .AppImage)
+  quality-gate:
+    name: Typecheck, Unit Tests & Web Bundle
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install
+      - name: TypeScript typecheck
+        run: npm run typecheck
+      - name: Chemistry engine unit tests (Vitest)
+        run: npm test
+      - name: Build production offline bundle (Vite)
+        run: npm run build:web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-bundle
+          path: www/
+
+  build-windows:
+    name: Build Windows (Portable .exe & NSIS Installer)
+    needs: [quality-gate]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-bundle
+          path: www
       - run: npm install
-      - name: Build Linux AppImage
-        run: npx electron-builder --linux AppImage --x64 --publish never
+      - name: Build Windows portable & NSIS installer
+        env:
+          CSC_LINK: ${{ secrets.WIN_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD }}
+        run: npx electron-builder --win portable nsis --x64 --publish never
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-dist
+          path: dist/*.exe
+
+  build-linux:
+    name: Build Linux (.AppImage & .deb)
+    needs: [quality-gate]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-bundle
+          path: www
+      - run: npm install
+      - name: Build Linux AppImage & Debian package
+        run: npx electron-builder --linux AppImage deb --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
           name: linux-dist
-          path: dist/*.AppImage
+          path: |
+            dist/*.AppImage
+            dist/*.deb
 
   build-macos:
     name: Build macOS (Apple Silicon & Intel .dmg)
+    needs: [quality-gate]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-bundle
+          path: www
       - run: npm install
       - name: Build macOS DMG (arm64 + x64)
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          CSC_LINK: ${{ secrets.MAC_CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: ${{ secrets.MAC_CSC_LINK != '' && 'true' || 'false' }}
         run: npx electron-builder --mac dmg --arm64 --x64 --publish never
       - uses: actions/upload-artifact@v4
         with:
@@ -66,7 +112,9 @@ jobs:
           path: dist/*.dmg
 
   build-android:
-    name: Build Android (.apk)
+    name: Build Android (Signed .apk & Play Store .aab)
+    needs: [quality-gate]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -77,7 +125,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: npm install
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-bundle
+          path: www
+      - run: ELECTRON_SKIP_BINARY_DOWNLOAD=1 npm install
       - name: Initialize Capacitor Android project
         run: |
           npx cap add android
@@ -95,30 +147,54 @@ jobs:
               convert assets/icon.png -resize "${sz}x${sz}" "$dir/ic_launcher_foreground.png"
             done
           fi
-      - name: Build and sign Android Release APK
+      - name: Build & sign Android Release APK and Play Store AAB
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist
           cd android
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease bundleRelease --no-daemon
+
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-          keytool -genkeypair -v -keystore release.keystore -alias chemistry3d \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass chemistry3dpass -keypass chemistry3dpass \
-            -dname "CN=Chemistry 3D Lab, OU=Lab, O=knoxxr, L=Seoul, S=Seoul, C=KR"
+          STORE_PASS="${KEYSTORE_PASS:-chemistry3dpass}"
+          ALIAS="${KEY_ALIAS:-chemistry3d}"
+          KPASS="${KEY_PASS:-$STORE_PASS}"
+
+          if [[ -n "$KEYSTORE_B64" ]]; then
+            echo "$KEYSTORE_B64" | base64 -d > release.keystore
+          else
+            keytool -genkeypair -v -keystore release.keystore -alias "$ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASS" -keypass "$KPASS" \
+              -dname "CN=Chemistry 3D Lab, OU=Lab, O=knoxxr, L=Seoul, S=Seoul, C=KR"
+          fi
+
+          # Sign APK
           "$BUILD_TOOLS/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
-          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-key-alias chemistry3d \
-            --ks-pass pass:chemistry3dpass --key-pass pass:chemistry3dpass \
+          "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-key-alias "$ALIAS" \
+            --ks-pass "pass:$STORE_PASS" --key-pass "pass:$KPASS" \
             --out "../dist/Chemistry-3D-Lab-v${VERSION}-Android.apk" app-aligned.apk
           "$BUILD_TOOLS/apksigner" verify "../dist/Chemistry-3D-Lab-v${VERSION}-Android.apk"
+
+          # Sign Play Store AAB
+          cp app/build/outputs/bundle/release/app-release.aab "../dist/Chemistry-3D-Lab-v${VERSION}-Android-PlayStore.aab"
+          jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore release.keystore -storepass "$STORE_PASS" -keypass "$KPASS" \
+            "../dist/Chemistry-3D-Lab-v${VERSION}-Android-PlayStore.aab" "$ALIAS"
       - uses: actions/upload-artifact@v4
         with:
           name: android-dist
-          path: dist/*.apk
+          path: |
+            dist/*.apk
+            dist/*.aab
 
   publish-release:
-    name: Publish GitHub Release
+    name: Publish Commercial GitHub Release
     runs-on: ubuntu-latest
     needs: [build-windows, build-linux, build-macos, build-android]
     steps:
@@ -140,20 +216,25 @@ jobs:
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
-              --title "3D 원소 조합 화학 반응실 ${TAG}" \
-              --notes "## 3D 원소 조합 화학 반응실 (${TAG})
+              --title "3D 원소 조합 화학 반응실 ${TAG} (Commercial Edition)" \
+              --notes "## 3D 원소 조합 화학 반응실 ${TAG}
 
-          Windows, Linux, macOS, Android 멀티플랫폼 빌드 릴리즈입니다. (오프라인 실행 지원)
+          WebGL(Three.js) PBR 3D 엔진, 36종 원소, 60+ 실제 화학 반응, 수용액 pH·앙금 실험실, 에너지 다이어그램, 12종 학습 미션, 한/영 다국어를 탑재한 상용 수준의 멀티플랫폼 릴리즈입니다.
 
           ### 플랫폼별 다운로드
-          - **Windows (x64)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64.exe\` (설치 없이 바로 실행)
-          - **Linux (x64)**: \`Chemistry-3D-Lab-${TAG}-Linux-x64.AppImage\` (\`chmod +x\` 후 실행)
+          - **Windows (무설치 포터블)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64-portable.exe\`
+          - **Windows (설치 마법사)**: \`Chemistry-3D-Lab-${TAG}-Windows-x64-nsis.exe\`
+          - **Linux (AppImage)**: \`Chemistry-3D-Lab-${TAG}-Linux-x86_64.AppImage\`
+          - **Linux (Debian/Ubuntu)**: \`Chemistry-3D-Lab-${TAG}-Linux-amd64.deb\`
           - **macOS (Apple Silicon)**: \`Chemistry-3D-Lab-${TAG}-macOS-arm64.dmg\`
           - **macOS (Intel)**: \`Chemistry-3D-Lab-${TAG}-macOS-x64.dmg\`
-          - **Android**: \`Chemistry-3D-Lab-${TAG}-Android.apk\`
+          - **Android (직접 설치 APK)**: \`Chemistry-3D-Lab-${TAG}-Android.apk\`
+          - **Android (Google Play 번들 AAB)**: \`Chemistry-3D-Lab-${TAG}-Android-PlayStore.aab\`
 
-          ### 주요 기능
-          - 20종 원소 조합 및 30여 가지 실제 화학 반응 3D 시뮬레이션
-          - 질소+산소(\`N₂ + O₂ → 2NO → 2NO₂\`) 번개/고온 연쇄 산화, 물 폭발(\`2H₂ + O₂ → 2H₂O\`), 소금 이온 결정 격자(\`NaCl\`) 등
-          - 공-막대 / 공간채움 / 전자궤도 보기, 다크/라이트 테마, 실시간 반응 분석 및 발견 도감"
+          ### v2.0 주요 업그레이드
+          - **GPU 가속 Three.js PBR 3D 엔진**: 금속 광택, 그림자, 투명 유리 수용액 비커, 0.25x 슬로모션/일시정지, PNG 스냅샷 캡처
+          - **4가지 분자 시각화 & 클릭 인스펙터**: 공-막대 / 공간채움 / 전자궤도 / 정전기 전하분포(ESP) + 분자 클릭 시 분자량·결합각·결합길이·극성 측정
+          - **수용액 & 산·염기 / 앙금 실험실**: 실시간 pH 계측(0~14), BTB·페놀프탈레인 지시약 변색, 산-염기 중화(\`HCl+NaOH\`), 황금비 앙금(\`PbI₂↓\`), 염화은(\`AgCl↓\`)
+          - **반응 경로 에너지 다이어그램(Eₐ · ΔH)**: 촉매 ON 시 활성화 에너지 장벽이 낮아지는 모습 실시간 비교
+          - **12종 교과 미션 & 영구 저장 도감**: XP 진행도, 힌트 시스템, localStorage 영구 저장, 한/영 다국어, Android 햅틱 진동"
           fi

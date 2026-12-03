@@ -1,0 +1,99 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0b1120;
+  --card: #111827;
+  --border: #1f2937;
+  --foreground: #f1f5f9;
+  --muted-foreground: #94a3b8;
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --secondary: #1e293b;
+  --secondary-foreground: #f1f5f9;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --link: #38bdf8;
+}
+
+html.light {
+  --background: #f1f5f9;
+  --card: #ffffff;
+  --border: #e2e8f0;
+  --foreground: #0f172a;
+  --muted-foreground: #64748b;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --success: #16a34a;
+  --warning: #d97706;
+  --error: #dc2626;
+  --link: #0284c7;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.studio-backdrop {
+  background: radial-gradient(circle at 50% 42%, #17233a 0%, #090e1a 78%);
+}
+
+html.light .studio-backdrop {
+  background: radial-gradient(circle at 50% 42%, #f8fafc 0%, #dbeafe 82%);
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 9999px;
+}
+
+.el-btn {
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+
+.el-btn:hover {
+  transform: translateY(-1px);
+}
+
+.el-btn:active {
+  transform: scale(0.96);
+}
+
+input[type='range'] {
+  accent-color: var(--primary);
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-pop {
+  animation: popIn 0.2s ease-out;
+}

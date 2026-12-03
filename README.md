@@ -1,35 +1,46 @@
-# 3D 원소 조합 화학 반응실 (Chemistry 3D Lab)
+# 3D 원소 조합 화학 반응실 v2.0 (Chemistry 3D Lab)
 
-화학 원소 기호들을 자유롭게 조합하고 온도, 고압·촉매, 전기 방전(점화) 조건을 조절해 실제 화학 반응과 3D 분자 구조·결정 격자를 생생하게 관찰할 수 있는 멀티플랫폼 3D 화학 반응 시뮬레이터입니다.
+WebGL(Three.js) PBR 3D 렌더링 엔진 기반으로 **36종의 화학 원소**를 자유롭게 조합하고, 온도·고압·촉매·전기 방전·수용액(pH/지시약) 조건을 조절해 **실제 화학 반응과 3D 분자 구조·결정 격자**를 관찰할 수 있는 상용 수준의 멀티플랫폼 화학 시뮬레이터입니다.
 
-## 다운로드 (Releases)
+## 다운로드 (GitHub Releases)
 
-[GitHub Releases](https://github.com/knoxxr/chemistry-3d-lab/releases) 페이지에서 OS별 빌드 파일을 바로 다운로드할 수 있습니다 (인터넷 없이 100% 오프라인 실행 지원):
+[Releases](https://github.com/knoxxr/chemistry-3d-lab/releases) 페이지에서 100% 오프라인 실행 가능한 OS별 설치/실행 파일을 다운로드할 수 있습니다.
 
-- **Windows (x64)**: `Chemistry-3D-Lab-v1.0.0-Windows-x64.exe` (무설치 포터블 실행 파일)
-- **Linux (x64)**: `Chemistry-3D-Lab-v1.0.0-Linux-x64.AppImage` (`chmod +x` 후 실행)
-- **macOS (Apple Silicon / Intel)**: `Chemistry-3D-Lab-v1.0.0-macOS-arm64.dmg` / `x64.dmg`
-- **Android**: `Chemistry-3D-Lab-v1.0.0-Android.apk`
+- **Windows**: `portable.exe` (무설치) / `nsis.exe` (설치 마법사)
+- **Linux**: `.AppImage` / `.deb` (Ubuntu/Debian)
+- **macOS**: `arm64.dmg` (Apple Silicon) / `x64.dmg` (Intel)
+- **Android**: `.apk` (직접 설치) / `.aab` (Google Play 스토어 번들)
 
-## 주요 기능
+## v2.0 핵심 기능
 
-- **20종 핵심 원소 팔레트**: 수소(`H`), 헬륨(`He`), 리튬(`Li`), 탄소(`C`), 질소(`N`), 산소(`O`), 플루오린(`F`), 네온(`Ne`), 나트륨(`Na`), 마그네슘(`Mg`), 알루미늄(`Al`), 규소(`Si`), 인(`P`), 황(`S`), 염소(`Cl`), 칼륨(`K`), 칼슘(`Ca`), 철(`Fe`), 구리(`Cu`), 은(`Ag`)
-- **30여 가지 실제 화학 반응 및 연쇄 반응**:
-  - **질소 + 산소 (`N₂ + O₂ → 2NO → 2NO₂`)**: 상온 공존 → 고온/전기 방전 플라즈마 산화 → 여분 산소와의 적갈색 이산화질소 2차 산화
-  - **수소 + 산소 (`2H₂ + O₂ → 2H₂O`)** 및 알칼리 금속과의 2차 수화 폭발 (`2Na + 2H₂O → 2NaOH + H₂↑`)
-  - **나트륨 + 염소 (`2Na + Cl₂ → 2NaCl`)**: 황색 불꽃과 함께 3D 정육면체 이온 결정 격자 조립
-  - **불꽃 반응 및 특수 구조**: 마그네슘 백색 섬광(`MgO`), 구리 청록 불꽃(`CuO`/`CuCl₂`), 황 푸른 불꽃(`SO₂`), 철 스파크(`Fe₂O₃`), 정팔면체 `SF₆`, 하버-보슈 암모니아(`NH₃`), 네온 방전 발광(`Ne`), 고온 금속 합금 등
-- **실시간 3D 렌더링 & 인터랙션**:
-  - 드래그 360° 회전, 스크롤 확대/축소, 자동 회전
-  - **공-막대(Ball & Stick)** / **공간 채움(Space-Filling)** / **전자 궤도(Valence Orbitals)** 보기 전환
-  - 다크 / 라이트 테마 전환 및 Web Audio API 합성 효과음
+1. **Three.js WebGL PBR 3D 스튜디오**
+   - 물리 기반 금속/비금속 셰이딩, 실시간 그림자, 3D 볼류메트릭 불꽃·스파크·기포·앙금·번개 방전
+   - **4가지 표현 모드**: 공-막대(Ball & Stick) / 공간채움(Space-Fill) / 전자궤도(Orbitals) / **정전기 전하분포(ESP)**
+   - **3D 분자 클릭 인스펙터**: 3D 분자를 클릭해 분자량(`g/mol`), 결합각(`°`), 결합 길이(`pm`), 극성 여부 즉시 측정
+   - **시간 배속 제어 (`⏸ / 0.25x 슬로모션 / 1x / 2x`)** & **고해상도 PNG 스냅샷 캡처**
+2. **수용액 pH · 산-염기 중화 · 앙금 침전 실험실**
+   - `수용액(H₂O)` 모드에서 투명 유리 비커와 실시간 **pH(0~14)** 계측
+   - **BTB / 페놀프탈레인** 지시약에 따른 용액 색상 변화
+   - 산-염기 중화(`HCl + NaOH → NaCl + H₂O`), 황금비 앙금(`PbI₂↓`), 염화은(`AgCl↓`), 알칼리 금속 폭발(`Cs/K/Na/Li + H₂O`)
+3. **실시간 에너지 다이어그램 & 화학 양론**
+   - 활성화 에너지($E_a$)와 반응 엔탈피($\Delta H$) 반응 경로 그래프(촉매 ON 시 장벽 하강 비교)
+   - 투입 원소 개수 및 한계 반응물(Limiting Reactant) 표시
+4. **교육용 미션 12종 · 영구 저장 도감 · 다국어**
+   - Lv.1~3 단계별 교과 미션, XP 진행도, 힌트 시스템, `localStorage` 영구 저장
+   - **한국어 / English** 즉시 전환 및 Android 햅틱 진동 피드백(`@capacitor/haptics`)
 
-## 직접 빌드하기
+## 개발 · 테스트 · 빌드
 
 ```bash
 npm install
-npm start            # 데스크톱 개발 실행
-npm run build:win    # Windows (.exe)
-npm run build:linux  # Linux (.AppImage)
-npm run build:mac    # macOS (.dmg)
+npm run typecheck    # TypeScript 정적 검사
+npm test             # Vitest 화학 엔진 단위 테스트
+npm run dev          # Vite 개발 서버
+npm run build:web    # 오프라인 웹 번들 (www/)
+npm start            # Electron 데스크톱 실행
 ```
+
+### 상용 코드 서명 Secrets (선택)
+- Windows: `WIN_CSC_LINK`, `WIN_CSC_KEY_PASSWORD`
+- macOS: `MAC_CSC_LINK`, `MAC_CSC_KEY_PASSWORD`
+- Android: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`
