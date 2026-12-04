@@ -49,6 +49,9 @@ function t() {
   return UI_TEXT[lang];
 }
 
+declare const __APP_VERSION__: string;
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.0.1';
+
 function mountShell(): void {
   if (isLight) document.documentElement.classList.add('light');
   else document.documentElement.classList.remove('light');
@@ -61,7 +64,7 @@ function mountShell(): void {
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 id="hdrTitle" class="text-sm sm:text-base font-semibold leading-tight truncate"></h1>
-            <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[10px] font-mono text-[var(--muted-foreground)] shrink-0">v2.0</span>
+            <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[10px] font-mono text-[var(--muted-foreground)] shrink-0">v${APP_VERSION}</span>
           </div>
           <p id="hdrSub" class="text-xs text-[var(--muted-foreground)] hidden sm:block truncate"></p>
         </div>

@@ -146,6 +146,15 @@ jobs:
         run: |
           npx cap add android
           npx cap sync android
+      - name: Configure monotonic Android versionCode & versionName
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          IFS='.' read -r MAJOR MINOR PATCH <<< "${VERSION%%-*}"
+          VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          echo "Android versionCode=${VERSION_CODE}, versionName=${VERSION}"
+          sed -i -E "s/versionCode [0-9]+/versionCode ${VERSION_CODE}/" android/app/build.gradle
+          sed -i -E "s/versionName \"[^\"]+\"/versionName \"${VERSION}\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
       - name: Apply custom app icons
         run: |
           if command -v convert >/dev/null 2>&1; then
@@ -167,31 +176,29 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
+          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASS" || -z "$KEY_ALIAS" ]]; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 / PASSWORD / ALIAS secrets are required to ensure consistent signing for in-place Android updates!"
+            exit 1
+          fi
+
           mkdir -p dist
           cd android
           chmod +x gradlew
           ./gradlew assembleRelease bundleRelease --no-daemon
 
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
-          STORE_PASS="${KEYSTORE_PASS:-chemistry3dpass}"
-          ALIAS="${KEY_ALIAS:-chemistry3d}"
+          STORE_PASS="$KEYSTORE_PASS"
+          ALIAS="$KEY_ALIAS"
           KPASS="${KEY_PASS:-$STORE_PASS}"
 
-          if [[ -n "$KEYSTORE_B64" ]]; then
-            echo "$KEYSTORE_B64" | base64 -d > release.keystore
-          else
-            keytool -genkeypair -v -keystore release.keystore -alias "$ALIAS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "$STORE_PASS" -keypass "$KPASS" \
-              -dname "CN=Chemistry 3D Lab, OU=Lab, O=knoxxr, L=Seoul, S=Seoul, C=KR"
-          fi
+          echo "$KEYSTORE_B64" | base64 -d > release.keystore
 
-          # Sign APK
+          # Sign APK (v1 + v2 + v3 scheme for seamless Android in-place upgrades)
           "$BUILD_TOOLS/zipalign" -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
           "$BUILD_TOOLS/apksigner" sign --ks release.keystore --ks-key-alias "$ALIAS" \
             --ks-pass "pass:$STORE_PASS" --key-pass "pass:$KPASS" \
             --out "../dist/Chemistry-3D-Lab-v${VERSION}-Android.apk" app-aligned.apk
-          "$BUILD_TOOLS/apksigner" verify "../dist/Chemistry-3D-Lab-v${VERSION}-Android.apk"
+          "$BUILD_TOOLS/apksigner" verify --print-certs "../dist/Chemistry-3D-Lab-v${VERSION}-Android.apk"
 
           # Sign Play Store AAB
           cp app/build/outputs/bundle/release/app-release.aab "../dist/Chemistry-3D-Lab-v${VERSION}-Android-PlayStore.aab"

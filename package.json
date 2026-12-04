@@ -1,6 +1,6 @@
 {
   "name": "chemistry-3d-lab",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Commercial-grade 3D Interactive Chemistry Reaction Lab (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Missions, Multi-Platform)",
   "main": "electron/main.js",
   "author": {
