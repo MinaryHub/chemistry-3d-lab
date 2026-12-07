@@ -1,7 +1,4 @@
 node_modules/
 dist/
-www/
-android/
-*.keystore
 *.log
 .DS_Store

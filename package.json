@@ -1,8 +1,7 @@
 {
   "name": "chemistry-3d-lab",
   "version": "2.2.0",
-  "description": "Commercial-grade 3D Interactive Chemistry Reaction Lab (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Missions, Multi-Platform)",
-  "main": "electron/main.js",
+  "description": "Interactive 3D Chemistry Reaction Lab Web App (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Quests, EN/KO)",
   "author": {
     "name": "MinaryHub",
     "email": "knoxxr@users.noreply.github.com"
@@ -15,95 +14,21 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "build:web": "vite build",
-    "start": "npm run build:web && electron .",
-    "build:win": "npm run build:web && electron-builder --win portable nsis --x64 --publish never",
-    "build:linux": "npm run build:web && electron-builder --linux AppImage deb --x64 --publish never",
-    "build:mac": "npm run build:web && electron-builder --mac dmg --arm64 --x64 --publish never",
-    "cap:sync": "npm run build:web && cap sync android"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@capacitor/android": "6.1.2",
-    "@capacitor/app": "6.0.1",
-    "@capacitor/core": "6.1.2",
-    "@capacitor/haptics": "6.0.1",
     "three": "0.170.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.1.2",
     "@types/three": "0.170.0",
     "autoprefixer": "10.4.20",
-    "electron": "32.2.5",
-    "electron-builder": "25.1.8",
     "postcss": "8.4.49",
     "tailwindcss": "3.4.17",
     "typescript": "5.7.2",
     "vite": "6.0.3",
     "vitest": "2.1.8"
-  },
-  "build": {
-    "appId": "io.knoxxr.chemistry3dlab",
-    "productName": "Chemistry 3D Lab",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "electron/**/*",
-      "www/**/*",
-      "assets/**/*",
-      "package.json"
-    ],
-    "icon": "assets/icon.png",
-    "win": {
-      "target": [
-        {
-          "target": "portable",
-          "arch": ["x64"]
-        },
-        {
-          "target": "nsis",
-          "arch": ["x64"]
-        }
-      ],
-      "icon": "assets/icon.png"
-    },
-    "portable": {
-      "artifactName": "Chemistry-3D-Lab-v${version}-Windows-${arch}-Portable.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "artifactName": "Chemistry-3D-Lab-v${version}-Windows-${arch}-Setup.${ext}"
-    },
-    "linux": {
-      "target": [
-        {
-          "target": "AppImage",
-          "arch": ["x64"]
-        },
-        {
-          "target": "deb",
-          "arch": ["x64"]
-        }
-      ],
-      "category": "Education",
-      "icon": "assets/icon.png",
-      "artifactName": "Chemistry-3D-Lab-v${version}-Linux-${arch}.${ext}"
-    },
-    "mac": {
-      "target": [
-        {
-          "target": "dmg",
-          "arch": ["arm64", "x64"]
-        }
-      ],
-      "category": "public.app-category.education",
-      "icon": "assets/icon.png",
-      "identity": null,
-      "artifactName": "Chemistry-3D-Lab-v${version}-macOS-${arch}.${ext}"
-    }
   }
 }

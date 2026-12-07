@@ -1,8 +1,0 @@
-{
-  "appId": "io.knoxxr.chemistry3dlab",
-  "appName": "3D 화학 반응실",
-  "webDir": "www",
-  "android": {
-    "backgroundColor": "#0b1120"
-  }
-}

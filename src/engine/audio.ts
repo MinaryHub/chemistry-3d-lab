@@ -1,5 +1,3 @@
-import { Haptics, ImpactStyle } from '@capacitor/haptics';
-
 export type SoundKind = 'drop' | 'spark' | 'explosion' | 'crystal' | 'flame' | 'bubbles' | 'mission';
 
 class SoundAndHaptics {
@@ -21,14 +19,12 @@ class SoundAndHaptics {
 
   public triggerHaptic(style: 'light' | 'medium' | 'heavy'): void {
     try {
-      const map = {
-        light: ImpactStyle.Light,
-        medium: ImpactStyle.Medium,
-        heavy: ImpactStyle.Heavy
-      };
-      Haptics.impact({ style: map[style] }).catch(() => {});
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        const ms = style === 'heavy' ? 45 : style === 'medium' ? 22 : 10;
+        navigator.vibrate(ms);
+      }
     } catch {
-      // Non-mobile desktop browser fallback (no-op)
+      // Unsupported browser fallback (no-op)
     }
   }
 

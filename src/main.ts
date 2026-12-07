@@ -1,5 +1,4 @@
 import './styles.css';
-import { App as CapApp } from '@capacitor/app';
 import { ELEMENT_ORDER, ELEMENTS } from './data/elements';
 import { MISSIONS } from './data/missions';
 import { PRESETS, REACTIONS } from './data/reactions';
@@ -1226,22 +1225,6 @@ function bindEvents(): void {
       setSettingsOpen(false);
     }
   });
-
-  try {
-    CapApp.addListener('backButton', () => {
-      if (settingsOpen) setSettingsOpen(false);
-      else if (selectedMolecule) {
-        selectedMolecule = null;
-        scene3D.selectedMolId = null;
-        document.getElementById('molInspector')!.classList.add('hidden');
-      } else if (mobileExpanded3D) toggleMobileExpand3D();
-      else if (tempDrawerOpen) setTempDrawer(false);
-      else if (activeTab !== 'mix') switchTab('mix');
-      else CapApp.exitApp();
-    });
-  } catch {
-    // Web/Desktop no-op
-  }
 }
 
 // Boot
