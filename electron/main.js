@@ -3,13 +3,15 @@ const path = require('path');
 
 let mainWindow = null;
 
+const pkg = require('../package.json');
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1400,
     height: 880,
     minWidth: 920,
     minHeight: 640,
-    title: '3D 원소 조합 화학 반응실 v2.0',
+    title: `3D 원소 조합 화학 반응실 v${pkg.version}`,
     backgroundColor: '#0b1120',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true,

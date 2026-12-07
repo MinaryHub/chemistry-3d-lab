@@ -19,6 +19,11 @@ import {
   RenderMode
 } from './types/chemistry';
 
+declare const __APP_VERSION__: string;
+declare const __APP_BUILD__: number;
+const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.1.0';
+const APP_BUILD = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 20100;
+
 const saved = loadLabState();
 let lang: Lang = saved.lang;
 let isLight = saved.isLight;
@@ -29,11 +34,17 @@ let filterCat: ElementCategory | 'all' = 'all';
 let searchQuery = '';
 let selectedMolecule: MoleculeInstance | null = null;
 let activeReaction: ReactionRecord | null = null;
+let mobileExpanded3D = false;
+let mobileTempDrawerOpen = false;
+let settingsOpen = false;
+
 const discovered = new Map<string, ReactionRecord>(saved.discovered.map(r => [r.id, r]));
 const completedMissions = new Set<string>(saved.completedMissions);
 
 const engine = new ChemistryEngine();
 let scene3D: ThreeChemistryScene;
+
+const SPEED_CYCLE = [1, 0.25, 2, 0] as const;
 
 function persist(): void {
   saveLabState({
@@ -49,35 +60,38 @@ function t() {
   return UI_TEXT[lang];
 }
 
-declare const __APP_VERSION__: string;
-const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.0.1';
+function formatSpeedLabel(spd: number): string {
+  return spd === 0 ? '⏸' : `${spd}x`;
+}
 
 function mountShell(): void {
   if (isLight) document.documentElement.classList.add('light');
   else document.documentElement.classList.remove('light');
 
   const root = document.getElementById('app')!;
+  root.className = 'app-shell flex flex-col overflow-hidden lg:overflow-visible';
   root.innerHTML = `
-    <header class="border-b border-[var(--border)] bg-[var(--card)] px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">3D</div>
+    <!-- Slim Native-Ready Header -->
+    <header class="safe-top shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">3D</div>
         <div class="min-w-0">
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
             <h1 id="hdrTitle" class="text-sm sm:text-base font-semibold leading-tight truncate"></h1>
-            <span class="px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[10px] font-mono text-[var(--muted-foreground)] shrink-0">v${APP_VERSION}</span>
+            <span class="px-1.5 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 text-[10px] sm:text-[11px] font-mono font-semibold shrink-0">v${APP_VERSION}</span>
           </div>
-          <p id="hdrSub" class="text-xs text-[var(--muted-foreground)] hidden sm:block truncate"></p>
+          <p id="hdrSub" class="text-xs text-[var(--muted-foreground)] hidden lg:block truncate"></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- Desktop Toolbar (lg+) -->
+      <div class="hidden lg:flex items-center gap-1.5 flex-wrap">
         <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--background)] p-0.5 text-xs" role="group">
           <button data-mode="ballstick" class="mode-btn px-2 py-1 rounded-md font-medium"></button>
           <button data-mode="spacefill" class="mode-btn px-2 py-1 rounded-md font-medium"></button>
           <button data-mode="orbital" class="mode-btn px-2 py-1 rounded-md font-medium"></button>
           <button data-mode="esp" class="mode-btn px-2 py-1 rounded-md font-medium"></button>
         </div>
-
         <button id="btnAutoRotate" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
         <button id="btnSound" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
         <button id="btnLang" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono font-semibold hover:bg-[var(--secondary)]">EN</button>
@@ -85,91 +99,121 @@ function mountShell(): void {
         <button id="btnSnapshot" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
         <button id="btnClear" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium text-[var(--error)] hover:bg-[var(--secondary)]"></button>
       </div>
+
+      <!-- Mobile Compact Actions (< lg) -->
+      <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+        <button id="btnMobileClear" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium text-[var(--error)] active:scale-95"></button>
+        <button id="btnMobileSettings" aria-label="Settings" class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] text-sm flex items-center justify-center active:scale-95">⚙</button>
+      </div>
     </header>
 
-    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 min-h-0 max-w-[1680px] w-full mx-auto">
-      <!-- Left/Center 3D Reaction Chamber -->
-      <section class="lg:col-span-8 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden min-h-[480px] lg:min-h-[660px]">
-        <!-- Composition Bar -->
-        <div class="px-3 py-2 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs min-h-[40px]">
-          <div id="chamberChips" class="flex items-center gap-1.5 flex-wrap min-w-0"></div>
-          <span id="atomCounter" class="text-[var(--muted-foreground)] font-mono tabular-nums shrink-0"></span>
+    <!-- Main Split Workspace: Fixed Split on Mobile, 12-Col Grid on Desktop -->
+    <main class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-12 gap-0 lg:gap-3 p-0 lg:p-3 max-w-[1680px] w-full mx-auto overflow-hidden lg:overflow-visible">
+
+      <!-- Left/Top: 3D Reaction Chamber -->
+      <section id="chamberSection" class="shrink-0 h-[44dvh] transition-[height] duration-200 lg:h-auto lg:col-span-8 flex flex-col bg-[var(--card)] border-b lg:border border-[var(--border)] lg:rounded-xl overflow-hidden lg:min-h-[660px]">
+
+        <!-- Single-Row Scrollable Composition Bar -->
+        <div class="px-2.5 sm:px-3 py-1.5 border-b border-[var(--border)] flex items-center justify-between gap-2 text-xs shrink-0 min-h-[34px]">
+          <div id="chamberChips" class="flex items-center gap-1.5 flex-nowrap lg:flex-wrap overflow-x-auto no-scrollbar min-w-0"></div>
+          <span id="atomCounter" class="text-[11px] text-[var(--muted-foreground)] font-mono tabular-nums shrink-0"></span>
         </div>
 
         <!-- Three.js WebGL Viewport -->
-        <div id="canvasWrap" class="relative flex-1 min-h-[340px] lg:min-h-[470px] overflow-hidden studio-backdrop">
-          <!-- Top-left telemetry badges -->
-          <div class="pointer-events-none absolute top-3 left-3 flex flex-wrap items-center gap-1.5 text-xs z-10">
-            <div id="tempBadge" class="px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-mono tabular-nums font-medium"></div>
-            <div id="catBadge" class="hidden px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-medium text-[var(--warning)]"></div>
-            <div id="phBadge" class="hidden px-2.5 py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-mono tabular-nums font-semibold flex items-center gap-1.5">
-              <span id="phDot" class="w-2.5 h-2.5 rounded-full"></span>
+        <div id="canvasWrap" class="relative flex-1 min-h-[160px] lg:min-h-[470px] overflow-hidden studio-backdrop">
+          <!-- Top-left Compact Telemetry -->
+          <div class="pointer-events-none absolute top-2 left-2 sm:top-3 sm:left-3 flex flex-wrap items-center gap-1 text-[11px] sm:text-xs z-10 max-w-[58%]">
+            <div id="tempBadge" class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-mono tabular-nums font-medium"></div>
+            <div id="catBadge" class="hidden px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-medium text-[var(--warning)]"></div>
+            <div id="phBadge" class="hidden px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-mono tabular-nums font-semibold flex items-center gap-1">
+              <span id="phDot" class="w-2 h-2 rounded-full"></span>
               <span id="phText">pH 7.0</span>
             </div>
           </div>
 
           <!-- Top-right Camera & Speed Controls -->
-          <div class="absolute top-3 right-3 flex items-center gap-1 z-10 flex-wrap justify-end">
-            <div class="inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur p-0.5 text-[11px] font-mono">
+          <div class="absolute top-2 right-2 sm:top-3 sm:right-3 flex items-center gap-1 z-10">
+            <!-- Desktop full speed strip -->
+            <div class="hidden sm:inline-flex rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur p-0.5 text-[11px] font-mono">
               <button data-speed="0" class="spd-btn px-1.5 py-0.5 rounded">⏸</button>
               <button data-speed="0.25" class="spd-btn px-1.5 py-0.5 rounded">0.25x</button>
               <button data-speed="1" class="spd-btn px-1.5 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)]">1x</button>
               <button data-speed="2" class="spd-btn px-1.5 py-0.5 rounded">2x</button>
             </div>
-            <button id="btnZoomIn" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs font-bold hover:bg-[var(--secondary)]">+</button>
-            <button id="btnZoomOut" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs font-bold hover:bg-[var(--secondary)]">−</button>
-            <button id="btnResetCam" class="px-2 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs hover:bg-[var(--secondary)]">↺</button>
+            <!-- Mobile single-tap speed cycle -->
+            <button id="btnMobileSpeed" class="sm:hidden px-2 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-[11px] font-mono font-semibold active:scale-95">1x</button>
+            <!-- Desktop +/- zoom -->
+            <button id="btnZoomIn" class="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs font-bold hover:bg-[var(--secondary)]">+</button>
+            <button id="btnZoomOut" class="hidden sm:inline-flex items-center justify-center w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs font-bold hover:bg-[var(--secondary)]">−</button>
+            <button id="btnResetCam" class="w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs flex items-center justify-center hover:bg-[var(--secondary)] active:scale-95">↺</button>
+            <button id="btnMobileExpand" class="lg:hidden w-7 h-7 rounded-lg border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs flex items-center justify-center active:scale-95" aria-label="Expand 3D">⤢</button>
           </div>
 
-          <!-- Floating 3D Molecule Click Inspector -->
-          <div id="molInspector" class="hidden absolute top-14 right-3 w-64 rounded-xl border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur p-3 shadow-lg text-xs z-20 animate-pop space-y-2">
+          <!-- Floating 3D Molecule Click Inspector (Bottom sheet on mobile, top-right card on desktop) -->
+          <div id="molInspector" class="hidden absolute inset-x-2 bottom-2 sm:inset-auto sm:top-14 sm:right-3 sm:w-64 rounded-xl border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur p-2.5 sm:p-3 shadow-lg text-xs z-30 animate-pop space-y-2">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <div id="inspTitle" class="text-[11px] text-[var(--muted-foreground)]"></div>
-                <div id="inspFormula" class="text-base font-bold font-mono"></div>
-                <div id="inspName" class="text-xs text-[var(--muted-foreground)]"></div>
+              <div class="flex items-baseline gap-2 sm:block">
+                <div id="inspTitle" class="hidden sm:block text-[11px] text-[var(--muted-foreground)]"></div>
+                <div id="inspFormula" class="text-sm sm:text-base font-bold font-mono"></div>
+                <div id="inspName" class="text-xs text-[var(--muted-foreground)] truncate"></div>
               </div>
-              <button id="btnCloseInsp" class="px-1.5 py-0.5 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)]">✕</button>
+              <button id="btnCloseInsp" class="w-6 h-6 rounded hover:bg-[var(--secondary)] text-[var(--muted-foreground)] flex items-center justify-center shrink-0">✕</button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-[var(--border)]">
+            <div class="grid grid-cols-4 sm:grid-cols-2 gap-1.5 pt-1 border-t border-[var(--border)]">
               <div class="rounded bg-[var(--background)] p-1.5">
-                <div id="lblInspMass" class="text-[10px] text-[var(--muted-foreground)]"></div>
-                <div id="inspMass" class="font-mono font-semibold"></div>
-              </div>
-              <div class="rounded bg-[var(--background)] p-1.5">
-                <div id="lblInspAngle" class="text-[10px] text-[var(--muted-foreground)]"></div>
-                <div id="inspAngle" class="font-mono font-semibold"></div>
+                <div id="lblInspMass" class="text-[10px] text-[var(--muted-foreground)] truncate"></div>
+                <div id="inspMass" class="font-mono font-semibold text-[11px] sm:text-xs"></div>
               </div>
               <div class="rounded bg-[var(--background)] p-1.5">
-                <div id="lblInspLen" class="text-[10px] text-[var(--muted-foreground)]"></div>
-                <div id="inspLen" class="font-mono font-semibold"></div>
+                <div id="lblInspAngle" class="text-[10px] text-[var(--muted-foreground)] truncate"></div>
+                <div id="inspAngle" class="font-mono font-semibold text-[11px] sm:text-xs"></div>
               </div>
               <div class="rounded bg-[var(--background)] p-1.5">
-                <div id="lblInspPolar" class="text-[10px] text-[var(--muted-foreground)]"></div>
-                <div id="inspPolar" class="font-semibold"></div>
+                <div id="lblInspLen" class="text-[10px] text-[var(--muted-foreground)] truncate"></div>
+                <div id="inspLen" class="font-mono font-semibold text-[11px] sm:text-xs"></div>
               </div>
-            </div>
-          </div>
-
-          <!-- Actionable Bottom Banner -->
-          <div id="chamberBanner" class="hidden absolute bottom-3 left-3 right-3 sm:right-auto sm:max-w-lg rounded-xl border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur px-3.5 py-2.5 shadow-sm z-20 animate-pop">
-            <div class="flex items-start justify-between gap-3">
-              <div class="min-w-0">
-                <div id="bannerTitle" class="text-xs font-semibold"></div>
-                <div id="bannerDesc" class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-relaxed"></div>
+              <div class="rounded bg-[var(--background)] p-1.5">
+                <div id="lblInspPolar" class="text-[10px] text-[var(--muted-foreground)] truncate"></div>
+                <div id="inspPolar" class="font-semibold text-[11px] sm:text-xs truncate"></div>
               </div>
-              <button id="bannerAction" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium hover:opacity-90"></button>
             </div>
           </div>
 
-          <div id="orbitHint" class="pointer-events-none absolute bottom-2.5 right-3 hidden sm:block text-[11px] text-[var(--muted-foreground)] opacity-75 z-10"></div>
+          <!-- Dismissible Actionable Banner -->
+          <div id="chamberBanner" class="hidden absolute bottom-2 left-2 right-2 sm:bottom-3 sm:left-3 sm:right-auto sm:max-w-lg rounded-xl border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur px-3 py-2 sm:px-3.5 sm:py-2.5 shadow-sm z-20 animate-pop">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div id="bannerTitle" class="text-xs font-semibold truncate"></div>
+                <div id="bannerDesc" class="text-[11px] sm:text-xs text-[var(--muted-foreground)] mt-0.5 line-clamp-2 leading-snug"></div>
+              </div>
+              <button id="bannerAction" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium active:scale-95"></button>
+              <button id="btnCloseBanner" aria-label="Close" class="shrink-0 w-6 h-6 rounded-md text-[var(--muted-foreground)] hover:bg-[var(--secondary)] flex items-center justify-center text-xs">✕</button>
+            </div>
+          </div>
+
+          <!-- Subtle Version & Orbit Watermark -->
+          <div class="pointer-events-none absolute bottom-1.5 right-2.5 flex items-center gap-2 text-[10px] sm:text-[11px] text-[var(--muted-foreground)] opacity-70 z-10">
+            <span id="orbitHint" class="hidden sm:inline"></span>
+            <span class="font-mono font-semibold">v${APP_VERSION}</span>
+          </div>
         </div>
 
-        <!-- Lab Condition Controls -->
-        <div class="border-t border-[var(--border)] bg-[var(--card)] px-3.5 py-3 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <!-- Temperature Slider -->
-            <div class="flex-1 min-w-[210px] space-y-1">
+        <!-- Lab Controls: Compact Single-Row on Mobile (+ collapsible temp slider), Full on Desktop -->
+        <div class="border-t border-[var(--border)] bg-[var(--card)] px-2.5 sm:px-3.5 py-2 sm:py-3 shrink-0 space-y-2">
+          <!-- Mobile Quick Action Strip (< lg) -->
+          <div class="flex lg:hidden items-center gap-1.5">
+            <button id="btnMobileTempToggle" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono font-medium shrink-0 active:scale-95">🌡 25°C</button>
+            <button id="btnMobileAqueous" class="px-2 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium shrink-0 active:scale-95"></button>
+            <button id="btnMobileCatalyst" class="px-2 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium shrink-0 active:scale-95"></button>
+            <button id="btnMobileSpark" class="flex-1 py-2 px-3 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold flex items-center justify-center gap-1 shadow-sm active:scale-95">
+              <span>⚡</span>
+              <span id="lblMobileSpark"></span>
+            </button>
+          </div>
+
+          <!-- Temperature Slider & Indicator Drawer (Collapsible on Mobile, Always Open on Desktop) -->
+          <div id="tempControlsWrap" class="hidden lg:flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex-1 min-w-[200px] space-y-1">
               <div class="flex items-center justify-between text-xs">
                 <label id="lblTemp" for="tempSlider" class="font-medium"></label>
                 <div class="flex items-center gap-1.5">
@@ -179,19 +223,19 @@ function mountShell(): void {
                   <span id="tempReadout" class="font-mono tabular-nums font-semibold w-14 text-right">25°C</span>
                 </div>
               </div>
-              <input id="tempSlider" type="range" min="25" max="2500" step="25" value="25" class="w-full h-1.5 rounded-lg cursor-pointer" />
+              <input id="tempSlider" type="range" min="25" max="2500" step="25" value="25" class="w-full h-2 sm:h-1.5 rounded-lg cursor-pointer" />
             </div>
 
-            <!-- Action Controls -->
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <button id="btnAqueous" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
-              <select id="selIndicator" class="hidden px-2 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)]">
+            <!-- Indicator Selector (shown whenever Aqueous is active) + Desktop Condition Buttons -->
+            <div class="flex items-center gap-1.5 flex-wrap w-full lg:w-auto justify-end">
+              <select id="selIndicator" class="hidden px-2 py-1.5 sm:py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--foreground)] w-full lg:w-auto">
                 <option value="btb">BTB</option>
                 <option value="phenolphthalein">Phenolphthalein</option>
                 <option value="none">None</option>
               </select>
-              <button id="btnCatalyst" class="px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
-              <button id="btnSpark" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 active:scale-95 transition-all flex items-center gap-1.5 shadow-sm">
+              <button id="btnAqueous" class="hidden lg:inline-flex px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
+              <button id="btnCatalyst" class="hidden lg:inline-flex px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium hover:bg-[var(--secondary)]"></button>
+              <button id="btnSpark" class="hidden lg:inline-flex px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 active:scale-95 transition-all items-center gap-1.5 shadow-sm">
                 <span>⚡</span>
                 <span id="lblSpark"></span>
               </button>
@@ -200,9 +244,10 @@ function mountShell(): void {
         </div>
       </section>
 
-      <!-- Right Panel: 4 Commercial Tabs -->
-      <aside class="lg:col-span-4 flex flex-col bg-[var(--card)] border border-[var(--border)] rounded-xl overflow-hidden min-h-[460px] lg:max-h-[760px]">
-        <div class="grid grid-cols-4 border-b border-[var(--border)] text-xs font-medium">
+      <!-- Right / Bottom Panel: 4 Commercial Tabs -->
+      <aside class="flex-1 min-h-0 lg:col-span-4 flex flex-col bg-[var(--card)] lg:border border-[var(--border)] lg:rounded-xl overflow-hidden lg:max-h-[760px]">
+        <!-- Desktop Top Tab Bar (lg+) -->
+        <div class="hidden lg:grid grid-cols-4 border-b border-[var(--border)] text-xs font-medium shrink-0">
           <button data-tab="elements" id="tabBtnElements" class="tab-btn py-2.5 px-1 border-b-2"></button>
           <button data-tab="analysis" id="tabBtnAnalysis" class="tab-btn py-2.5 px-1 border-b-2"></button>
           <button data-tab="missions" id="tabBtnMissions" class="tab-btn py-2.5 px-1 border-b-2"></button>
@@ -210,19 +255,22 @@ function mountShell(): void {
         </div>
 
         <!-- Tab 1: Elements & Presets -->
-        <div id="tab-elements" class="tab-panel flex-1 overflow-y-auto thin-scroll p-3 space-y-3">
+        <div id="tab-elements" class="tab-panel flex-1 overflow-y-auto thin-scroll p-2.5 sm:p-3 space-y-2.5 sm:space-y-3">
           <div>
-            <h2 id="lblPresetsTitle" class="text-xs font-semibold text-[var(--muted-foreground)] mb-1.5"></h2>
-            <div id="presetList" class="flex flex-wrap gap-1.5"></div>
+            <h2 id="lblPresetsTitle" class="text-[11px] sm:text-xs font-semibold text-[var(--muted-foreground)] mb-1"></h2>
+            <!-- Single-row horizontal swipe on mobile, wrapped grid on desktop -->
+            <div id="presetList" class="flex flex-nowrap lg:flex-wrap gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
 
-          <div class="space-y-2">
+          <div class="space-y-1.5 sm:space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <h2 id="lblElementsTitle" class="text-xs font-semibold text-[var(--muted-foreground)]"></h2>
+              <h2 id="lblElementsTitle" class="text-[11px] sm:text-xs font-semibold text-[var(--muted-foreground)]"></h2>
               <span id="elCountBadge" class="text-[11px] font-mono text-[var(--muted-foreground)]">36</span>
             </div>
-            <input id="elSearch" type="search" class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs focus:outline-none focus:border-[var(--primary)]" />
-            <div id="catFilterBar" class="flex gap-1 overflow-x-auto thin-scroll pb-1"></div>
+            <div class="flex items-center gap-1.5">
+              <input id="elSearch" type="search" class="flex-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs focus:outline-none focus:border-[var(--primary)]" />
+            </div>
+            <div id="catFilterBar" class="flex gap-1 overflow-x-auto no-scrollbar pb-0.5"></div>
             <div id="elementGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-4 gap-1.5"></div>
           </div>
 
@@ -237,13 +285,13 @@ function mountShell(): void {
         </div>
 
         <!-- Tab 2: Live Reaction Analysis & Energy Diagram -->
-        <div id="tab-analysis" class="tab-panel hidden flex-1 overflow-y-auto thin-scroll p-3.5 space-y-3">
+        <div id="tab-analysis" class="tab-panel hidden flex-1 overflow-y-auto thin-scroll p-3 space-y-3">
           <div id="stoichBox" class="hidden rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-xs space-y-1.5">
             <div id="lblStoichTitle" class="font-semibold text-[var(--muted-foreground)]"></div>
             <div id="stoichChips" class="flex flex-wrap gap-1.5"></div>
           </div>
 
-          <div id="analysisEmpty" class="py-8 text-center space-y-2">
+          <div id="analysisEmpty" class="py-6 text-center space-y-2">
             <p id="lblAnEmptyTitle" class="text-sm font-medium"></p>
             <p id="lblAnEmptyDesc" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
           </div>
@@ -270,7 +318,6 @@ function mountShell(): void {
               </div>
             </div>
 
-            <!-- Live Reaction Coordinate Energy Diagram -->
             <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-1">
               <div id="lblEnergyTitle" class="text-xs font-semibold text-[var(--muted-foreground)]"></div>
               <div id="energyDiagramWrap"></div>
@@ -319,13 +366,102 @@ function mountShell(): void {
             </div>
           </div>
           <div id="logList" class="space-y-1.5"></div>
-          <div class="pt-2 border-t border-[var(--border)] flex justify-end">
+          <div class="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2 text-[11px] text-[var(--muted-foreground)]">
+            <span class="font-mono">Chemistry 3D Lab v${APP_VERSION} (Build ${APP_BUILD})</span>
             <button id="btnResetProgress" class="px-2.5 py-1 rounded border border-[var(--border)] text-xs text-[var(--muted-foreground)] hover:text-[var(--error)] hover:bg-[var(--secondary)]"></button>
           </div>
         </div>
       </aside>
     </main>
+
+    <!-- Native Mobile Bottom Navigation Bar (< lg) -->
+    <nav class="lg:hidden safe-bottom shrink-0 border-t border-[var(--border)] bg-[var(--card)] grid grid-cols-4 text-[11px] font-medium">
+      <button data-tab="elements" class="mob-tab-btn py-2 flex flex-col items-center justify-center gap-0.5 active:scale-95">
+        <span class="text-base leading-none">⚛</span>
+        <span id="mobTabElements"></span>
+      </button>
+      <button data-tab="analysis" class="mob-tab-btn py-2 flex flex-col items-center justify-center gap-0.5 active:scale-95">
+        <span class="text-base leading-none">📊</span>
+        <span id="mobTabAnalysis"></span>
+      </button>
+      <button data-tab="missions" class="mob-tab-btn py-2 flex flex-col items-center justify-center gap-0.5 active:scale-95 relative">
+        <span class="text-base leading-none">🏆</span>
+        <span id="mobTabMissions"></span>
+      </button>
+      <button data-tab="log" class="mob-tab-btn py-2 flex flex-col items-center justify-center gap-0.5 active:scale-95">
+        <span class="text-base leading-none">📖</span>
+        <span id="mobTabLog"></span>
+      </button>
+    </nav>
+
+    <!-- Mobile Settings & Version Bottom-Sheet Modal -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full sm:max-w-md bg-[var(--card)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-2xl p-4 pb-6 safe-bottom space-y-4 animate-sheet shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h2 id="lblSettingsTitle" class="text-sm font-bold"></h2>
+          <button id="btnCloseSettings" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] text-xs font-medium"></button>
+        </div>
+
+        <div class="space-y-1.5">
+          <div id="lblRenderMode" class="text-xs font-semibold text-[var(--muted-foreground)]"></div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button data-mode="ballstick" class="mob-mode-btn py-2 px-3 rounded-lg border border-[var(--border)] font-medium text-center"></button>
+            <button data-mode="spacefill" class="mob-mode-btn py-2 px-3 rounded-lg border border-[var(--border)] font-medium text-center"></button>
+            <button data-mode="orbital" class="mob-mode-btn py-2 px-3 rounded-lg border border-[var(--border)] font-medium text-center"></button>
+            <button data-mode="esp" class="mob-mode-btn py-2 px-3 rounded-lg border border-[var(--border)] font-medium text-center"></button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div id="lblAppOptions" class="text-xs font-semibold text-[var(--muted-foreground)]"></div>
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button id="btnMobAutoRotate" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium"></button>
+            <button id="btnMobSound" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium"></button>
+            <button id="btnMobLang" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-mono font-semibold"></button>
+            <button id="btnMobTheme" class="py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] font-medium"></button>
+          </div>
+          <button id="btnMobSnapshot" class="w-full py-2 px-3 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium"></button>
+        </div>
+
+        <!-- Explicit Version Info Card -->
+        <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-3 flex items-center justify-between text-xs">
+          <div>
+            <div id="lblVersionInfo" class="text-[11px] text-[var(--muted-foreground)]"></div>
+            <div class="font-semibold mt-0.5">Chemistry 3D Lab</div>
+          </div>
+          <div class="text-right font-mono">
+            <div class="text-sm font-bold text-[var(--primary)]">v${APP_VERSION}</div>
+            <div class="text-[11px] text-[var(--muted-foreground)]">Build ${APP_BUILD}</div>
+          </div>
+        </div>
+      </div>
+    </div>
   `;
+}
+
+function setSettingsOpen(open: boolean): void {
+  settingsOpen = open;
+  document.getElementById('settingsModal')!.classList.toggle('hidden', !open);
+}
+
+function toggleMobileExpand3D(): void {
+  mobileExpanded3D = !mobileExpanded3D;
+  const sec = document.getElementById('chamberSection')!;
+  sec.classList.toggle('h-[44dvh]', !mobileExpanded3D);
+  sec.classList.toggle('h-[74dvh]', mobileExpanded3D);
+  const btn = document.getElementById('btnMobileExpand')!;
+  btn.textContent = mobileExpanded3D ? '⤡' : '⤢';
+  btn.title = mobileExpanded3D ? t().collapseView : t().expandView;
+  setTimeout(() => scene3D.resize(), 220);
+}
+
+function setMobileTempDrawer(open: boolean): void {
+  mobileTempDrawerOpen = open;
+  const wrap = document.getElementById('tempControlsWrap')!;
+  wrap.classList.toggle('hidden', !open);
+  wrap.classList.toggle('flex', open);
+  document.getElementById('btnMobileTempToggle')!.classList.toggle('border-[var(--primary)]', open);
+  setTimeout(() => scene3D.resize(), 60);
 }
 
 function applyLocalizedLabels(): void {
@@ -339,21 +475,35 @@ function applyLocalizedLabels(): void {
     orbital: tr.modeOrbital,
     esp: tr.modeEsp
   };
-  document.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach(btn => {
+
+  document.querySelectorAll<HTMLButtonElement>('.mode-btn, .mob-mode-btn').forEach(btn => {
     const m = btn.dataset.mode as RenderMode;
     btn.textContent = modeLabels[m];
     const active = scene3D && scene3D.renderMode === m;
     btn.classList.toggle('bg-[var(--primary)]', active);
     btn.classList.toggle('text-[var(--primary-foreground)]', active);
-    btn.classList.toggle('text-[var(--muted-foreground)]', !active);
+    btn.classList.toggle('text-[var(--muted-foreground)]', !active && btn.classList.contains('mode-btn'));
+    btn.classList.toggle('bg-[var(--background)]', !active && btn.classList.contains('mob-mode-btn'));
   });
 
-  document.getElementById('btnAutoRotate')!.textContent = scene3D?.autoRotate ? tr.rotateOn : tr.rotateOff;
-  document.getElementById('btnSound')!.textContent = soundFx.enabled ? tr.soundOn : tr.soundOff;
-  document.getElementById('btnLang')!.textContent = lang === 'ko' ? 'EN' : '한글';
-  document.getElementById('btnTheme')!.textContent = isLight ? tr.themeDark : tr.themeLight;
-  document.getElementById('btnSnapshot')!.textContent = `📸 ${tr.snapshot}`;
+  const spinTxt = scene3D?.autoRotate ? tr.rotateOn : tr.rotateOff;
+  const soundTxt = soundFx.enabled ? tr.soundOn : tr.soundOff;
+  const langTxt = lang === 'ko' ? 'EN' : '한글';
+  const themeTxt = isLight ? tr.themeDark : tr.themeLight;
+  const snapTxt = `📸 ${tr.snapshot}`;
+
+  document.getElementById('btnAutoRotate')!.textContent = spinTxt;
+  document.getElementById('btnMobAutoRotate')!.textContent = `🔄 ${spinTxt}`;
+  document.getElementById('btnSound')!.textContent = soundTxt;
+  document.getElementById('btnMobSound')!.textContent = `🔊 ${soundTxt}`;
+  document.getElementById('btnLang')!.textContent = langTxt;
+  document.getElementById('btnMobLang')!.textContent = `🌐 ${lang === 'ko' ? 'English' : '한국어'}`;
+  document.getElementById('btnTheme')!.textContent = themeTxt;
+  document.getElementById('btnMobTheme')!.textContent = `${isLight ? '🌙' : '☀'} ${themeTxt}`;
+  document.getElementById('btnSnapshot')!.textContent = snapTxt;
+  document.getElementById('btnMobSnapshot')!.textContent = snapTxt;
   document.getElementById('btnClear')!.textContent = tr.clear;
+  document.getElementById('btnMobileClear')!.textContent = tr.clear;
   document.getElementById('orbitHint')!.textContent = tr.orbitHint;
 
   document.getElementById('lblTemp')!.textContent = tr.tempLabel;
@@ -361,11 +511,24 @@ function applyLocalizedLabels(): void {
   document.getElementById('btnTempHeat')!.textContent = tr.tempHeat;
   document.getElementById('btnTempHigh')!.textContent = tr.tempHigh;
   document.getElementById('lblSpark')!.textContent = tr.sparkBtn;
+  document.getElementById('lblMobileSpark')!.textContent = tr.sparkShort;
 
+  document.getElementById('lblSettingsTitle')!.textContent = tr.settingsTitle;
+  document.getElementById('lblRenderMode')!.textContent = tr.renderModeLabel;
+  document.getElementById('lblAppOptions')!.textContent = tr.appOptionsLabel;
+  document.getElementById('lblVersionInfo')!.textContent = tr.versionInfoLabel;
+  document.getElementById('btnCloseSettings')!.textContent = tr.close;
+
+  // Desktop & Mobile Tabs
   document.getElementById('tabBtnElements')!.textContent = tr.tabElements;
   document.getElementById('tabBtnAnalysis')!.textContent = tr.tabAnalysis;
   document.getElementById('tabBtnMissions')!.textContent = `${tr.tabMissions} ${completedMissions.size}/${MISSIONS.length}`;
   document.getElementById('tabBtnLog')!.textContent = `${tr.tabLog} ${discovered.size}`;
+
+  document.getElementById('mobTabElements')!.textContent = tr.tabElements;
+  document.getElementById('mobTabAnalysis')!.textContent = tr.tabAnalysis;
+  document.getElementById('mobTabMissions')!.textContent = `${tr.tabMissions} ${completedMissions.size}/${MISSIONS.length}`;
+  document.getElementById('mobTabLog')!.textContent = `${tr.tabLog} (${discovered.size})`;
 
   document.getElementById('lblPresetsTitle')!.textContent = tr.presetsTitle;
   document.getElementById('lblElementsTitle')!.textContent = tr.elementsTitle;
@@ -436,6 +599,11 @@ function switchTab(tab: typeof activeTab): void {
     btn.classList.toggle('border-transparent', !on);
     btn.classList.toggle('text-[var(--muted-foreground)]', !on);
   });
+  document.querySelectorAll<HTMLButtonElement>('.mob-tab-btn').forEach(btn => {
+    const on = btn.dataset.tab === tab;
+    btn.classList.toggle('text-[var(--primary)]', on);
+    btn.classList.toggle('text-[var(--muted-foreground)]', !on);
+  });
   document.querySelectorAll<HTMLElement>('.tab-panel').forEach(p => {
     p.classList.toggle('hidden', p.id !== `tab-${tab}`);
   });
@@ -448,7 +616,7 @@ function buildCategoryFilters(): void {
   for (const c of cats) {
     const btn = document.createElement('button');
     const active = filterCat === c;
-    btn.className = `shrink-0 px-2 py-1 rounded-full text-[11px] font-medium border transition-colors ${
+    btn.className = `shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-colors ${
       active
         ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
         : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
@@ -484,7 +652,7 @@ function buildElementPalette(): void {
   for (const sym of filtered) {
     const el = ELEMENTS[sym];
     const btn = document.createElement('button');
-    btn.className = 'el-btn rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] p-2 text-left flex flex-col justify-between min-h-[62px]';
+    btn.className = 'el-btn rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] p-1.5 sm:p-2 text-left flex flex-col justify-between min-h-[56px] sm:min-h-[62px]';
     btn.innerHTML = `
       <div class="flex items-center justify-between w-full">
         <span class="text-[10px] font-mono text-[var(--muted-foreground)]">${el.num}</span>
@@ -515,7 +683,7 @@ function buildPresets(): void {
   wrap.innerHTML = '';
   for (const p of PRESETS) {
     const btn = document.createElement('button');
-    btn.className = 'px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium transition-colors';
+    btn.className = 'shrink-0 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-medium transition-colors active:scale-95';
     btn.textContent = lang === 'ko' ? p.labelKo : p.labelEn;
     btn.addEventListener('click', () => {
       clearChamber();
@@ -535,7 +703,7 @@ function buildPresets(): void {
           showBanner(
             lang === 'ko' ? p.labelKo : p.labelEn,
             lang === 'ko' ? p.hintKo : p.hintEn,
-            `⚡ ${t().sparkBtn}`,
+            `⚡ ${t().sparkShort}`,
             triggerSpark
           );
         }
@@ -587,29 +755,40 @@ function updateControlsUI(): void {
   tb.textContent = `${engine.temp}°C (${tempLbl})`;
   tb.style.color = engine.temp >= 1000 ? 'var(--error)' : engine.temp >= 400 ? 'var(--warning)' : 'var(--foreground)';
 
+  const mobTempBtn = document.getElementById('btnMobileTempToggle')!;
+  mobTempBtn.textContent = `🌡 ${engine.temp}°C`;
+  mobTempBtn.style.color = engine.temp >= 1000 ? 'var(--error)' : engine.temp >= 400 ? 'var(--warning)' : 'var(--foreground)';
+
   const btnCat = document.getElementById('btnCatalyst')!;
+  const btnMobCat = document.getElementById('btnMobileCatalyst')!;
   const catBadge = document.getElementById('catBadge')!;
   btnCat.textContent = engine.catalyst ? tr.catalystOn : tr.catalystOff;
   btnCat.classList.toggle('bg-[var(--secondary)]', engine.catalyst);
-  catBadge.textContent = tr.catalystOn;
+  btnMobCat.textContent = `⚗ ${tr.catalystShort}${engine.catalyst ? ' ON' : ''}`;
+  btnMobCat.classList.toggle('bg-[var(--secondary)]', engine.catalyst);
+  btnMobCat.classList.toggle('border-[var(--warning)]', engine.catalyst);
+  catBadge.textContent = tr.catalystShort;
   catBadge.classList.toggle('hidden', !engine.catalyst);
 
   const btnAq = document.getElementById('btnAqueous')!;
+  const btnMobAq = document.getElementById('btnMobileAqueous')!;
   const selInd = document.getElementById('selIndicator')!;
   const phBadge = document.getElementById('phBadge')!;
   btnAq.textContent = engine.aqueous ? tr.aqueousOn : tr.aqueousOff;
   btnAq.classList.toggle('bg-[var(--secondary)]', engine.aqueous);
+  btnMobAq.textContent = `💧 ${tr.aqueousShort}${engine.aqueous ? ' ON' : ''}`;
+  btnMobAq.classList.toggle('bg-[var(--secondary)]', engine.aqueous);
+  btnMobAq.classList.toggle('border-[var(--link)]', engine.aqueous);
   selInd.classList.toggle('hidden', !engine.aqueous);
   phBadge.classList.toggle('hidden', !engine.aqueous);
 
   if (engine.aqueous) {
     const pH = engine.computePH();
-    const stateStr = pH < 6.5 ? (lang === 'ko' ? '산성' : 'Acidic') : pH > 7.5 ? (lang === 'ko' ? '염기성' : 'Basic') : (lang === 'ko' ? '중성' : 'Neutral');
+    const stateStr = pH < 6.5 ? (lang === 'ko' ? '산성' : 'Acid') : pH > 7.5 ? (lang === 'ko' ? '염기' : 'Base') : (lang === 'ko' ? '중성' : 'Neut');
     document.getElementById('phText')!.textContent = `pH ${pH.toFixed(1)} · ${stateStr}`;
     (document.getElementById('phDot') as HTMLElement).style.background = engine.getIndicatorColorHex(pH);
   }
 
-  // Re-render energy diagram live if catalyst changed!
   if (activeReaction) {
     document.getElementById('energyDiagramWrap')!.innerHTML = renderEnergyDiagramSVG(activeReaction, engine.catalyst, lang);
   }
@@ -620,7 +799,6 @@ function updateChamberUI(): void {
   const totalAtoms = engine.molecules.reduce((s, m) => s + m.atoms.length, 0);
   document.getElementById('atomCounter')!.textContent = `${t().particles} ${totalAtoms}`;
 
-  // Update stoichiometry strip in Analysis tab
   const stoich = engine.getStoichiometrySummary(lang);
   const stoichBox = document.getElementById('stoichBox')!;
   if (stoich.length > 0) {
@@ -635,7 +813,7 @@ function updateChamberUI(): void {
   updateControlsUI();
 
   if (engine.molecules.length === 0) {
-    chips.innerHTML = `<span class="text-[var(--muted-foreground)]">${t().emptyChamber}</span>`;
+    chips.innerHTML = `<span class="text-[var(--muted-foreground)] whitespace-nowrap">${t().emptyChamber}</span>`;
     return;
   }
 
@@ -646,7 +824,7 @@ function updateChamberUI(): void {
   chips.innerHTML = '';
   for (const [formula, count] of grouped.entries()) {
     const chip = document.createElement('button');
-    chip.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-mono';
+    chip.className = 'shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-mono';
     chip.innerHTML = `<span class="font-semibold">${formula}</span><span class="text-[var(--muted-foreground)]">×${count}</span><span class="text-[var(--muted-foreground)] ml-0.5">×</span>`;
     chip.addEventListener('click', () => {
       engine.removeFormula(formula);
@@ -663,7 +841,6 @@ function handleReactionOutcome(outcome: ReactionOutcome): void {
   activeReaction = record;
   engine.cascadeCooldownUntil = performance.now() + 1850;
 
-  // VFX + Sound + Haptics
   scene3D.triggerReactionVFX(vfx, center);
   scene3D.syncMolecules();
 
@@ -674,11 +851,8 @@ function handleReactionOutcome(outcome: ReactionOutcome): void {
   else soundFx.play('flame');
 
   const isNew = !discovered.has(record.id);
-  if (isNew) {
-    discovered.set(record.id, record);
-  }
+  if (isNew) discovered.set(record.id, record);
 
-  // Evaluate mission completions
   const newlyCompleted: string[] = [];
   const discoveredIds = new Set(discovered.keys());
   const pH = engine.computePH();
@@ -691,9 +865,7 @@ function handleReactionOutcome(outcome: ReactionOutcome): void {
       newlyCompleted.push(lang === 'ko' ? m.titleKo : m.titleEn);
     }
   }
-  if (newlyCompleted.length > 0) {
-    soundFx.play('mission');
-  }
+  if (newlyCompleted.length > 0) soundFx.play('mission');
 
   persist();
   renderAnalysisPanel(record);
@@ -702,10 +874,12 @@ function handleReactionOutcome(outcome: ReactionOutcome): void {
   updateChamberUI();
   document.getElementById('tabBtnMissions')!.textContent = `${t().tabMissions} ${completedMissions.size}/${MISSIONS.length}`;
   document.getElementById('tabBtnLog')!.textContent = `${t().tabLog} ${discovered.size}`;
+  document.getElementById('mobTabMissions')!.textContent = `${t().tabMissions} ${completedMissions.size}/${MISSIONS.length}`;
+  document.getElementById('mobTabLog')!.textContent = `${t().tabLog} (${discovered.size})`;
 
   const bannerHead = newlyCompleted.length > 0
     ? `🏆 ${lang === 'ko' ? '미션 달성! ' : 'Mission Clear! '}${newlyCompleted[0]}`
-    : `${isNew ? (lang === 'ko' ? '✨ 새 반응 발견! ' : '✨ Discovered! ') : ''}${lang === 'ko' ? record.titleKo : record.titleEn}`;
+    : `${isNew ? (lang === 'ko' ? '✨ 새 반응! ' : '✨ New! ') : ''}${lang === 'ko' ? record.titleKo : record.titleEn}`;
 
   showBanner(
     bannerHead,
@@ -725,21 +899,21 @@ function showPendingHintIfAny(): void {
   const desc = lang === 'ko' ? hint.descKo : hint.descEn;
 
   if (hint.actionType === 'spark') {
-    showBanner(title, desc, `⚡ ${t().sparkBtn}`, triggerSpark);
+    showBanner(title, desc, `⚡ ${t().sparkShort}`, triggerSpark);
   } else if (hint.actionType === 'heat' && hint.actionTemp) {
     showBanner(title, desc, `${hint.actionTemp}°C`, () => {
       setTemperature(hint.actionTemp!);
       runReactionEvaluation(false);
     });
   } else if (hint.actionType === 'catalyst') {
-    showBanner(title, desc, t().catalystOn, () => {
+    showBanner(title, desc, t().catalystShort, () => {
       engine.catalyst = true;
       if (hint.actionTemp) setTemperature(Math.max(engine.temp, hint.actionTemp + 50));
       updateControlsUI();
       runReactionEvaluation(false);
     });
   } else if (hint.actionType === 'aqueous') {
-    showBanner(title, desc, t().aqueousOn, () => {
+    showBanner(title, desc, t().aqueousShort, () => {
       engine.aqueous = true;
       updateControlsUI();
       runReactionEvaluation(false);
@@ -774,7 +948,7 @@ function renderMoleculeInspector(mol: MoleculeInstance): void {
   box.classList.remove('hidden');
   document.getElementById('inspFormula')!.textContent = mol.formula;
   document.getElementById('inspName')!.textContent = lang === 'ko' ? mol.nameKo : mol.nameEn;
-  document.getElementById('inspMass')!.textContent = `${mol.mass.toFixed(2)} g/mol`;
+  document.getElementById('inspMass')!.textContent = `${mol.mass.toFixed(1)} g/mol`;
   document.getElementById('inspAngle')!.textContent = mol.bondAngleDeg ? `${mol.bondAngleDeg}°` : '—';
   document.getElementById('inspLen')!.textContent = mol.bondLengthPm ? `${mol.bondLengthPm} pm` : '—';
   document.getElementById('inspPolar')!.textContent = mol.polar === undefined ? '—' : mol.polar ? t().polarYes : t().polarNo;
@@ -878,76 +1052,117 @@ function renderDiscoveryLog(): void {
   }
 }
 
+function setSimSpeed(spd: number): void {
+  scene3D.timeScale = spd;
+  document.getElementById('btnMobileSpeed')!.textContent = formatSpeedLabel(spd);
+  document.querySelectorAll<HTMLButtonElement>('.spd-btn').forEach(b => {
+    const on = Number(b.dataset.speed) === spd;
+    b.classList.toggle('bg-[var(--primary)]', on);
+    b.classList.toggle('text-[var(--primary-foreground)]', on);
+  });
+}
+
+function doSnapshot(): void {
+  const title = activeReaction ? (lang === 'ko' ? activeReaction.titleKo : activeReaction.titleEn) : t().appTitle;
+  const eq = activeReaction ? `${activeReaction.equation} · v${APP_VERSION}` : `Chemistry 3D Lab v${APP_VERSION}`;
+  const dataUrl = scene3D.captureSnapshot(title, eq);
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `chemistry-3d-v${APP_VERSION}-${Date.now()}.png`;
+  a.click();
+}
+
 function bindEvents(): void {
-  document.querySelectorAll<HTMLButtonElement>('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab as typeof activeTab));
+  // Desktop & Mobile Tabs
+  document.querySelectorAll<HTMLButtonElement>('.tab-btn, .mob-tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (mobileExpanded3D) toggleMobileExpand3D();
+      switchTab(btn.dataset.tab as typeof activeTab);
+    });
   });
 
-  document.querySelectorAll<HTMLButtonElement>('.mode-btn').forEach(btn => {
+  // Render Modes (Desktop + Mobile Modal)
+  document.querySelectorAll<HTMLButtonElement>('.mode-btn, .mob-mode-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       scene3D.setRenderMode(btn.dataset.mode as RenderMode);
       applyLocalizedLabels();
     });
   });
 
+  // Speed Controls
   document.querySelectorAll<HTMLButtonElement>('.spd-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      scene3D.timeScale = Number(btn.dataset.speed);
-      document.querySelectorAll<HTMLButtonElement>('.spd-btn').forEach(b => {
-        const on = Number(b.dataset.speed) === scene3D.timeScale;
-        b.classList.toggle('bg-[var(--primary)]', on);
-        b.classList.toggle('text-[var(--primary-foreground)]', on);
-      });
-    });
+    btn.addEventListener('click', () => setSimSpeed(Number(btn.dataset.speed)));
+  });
+  document.getElementById('btnMobileSpeed')!.addEventListener('click', () => {
+    const idx = SPEED_CYCLE.indexOf(scene3D.timeScale as (typeof SPEED_CYCLE)[number]);
+    const next = SPEED_CYCLE[(idx + 1) % SPEED_CYCLE.length];
+    setSimSpeed(next);
   });
 
-  document.getElementById('btnAutoRotate')!.addEventListener('click', () => {
+  // Auto-rotate, Sound, Lang, Theme, Snapshot, Clear (Desktop + Mobile)
+  const toggleRotate = () => {
     scene3D.setAutoRotate(!scene3D.autoRotate);
     applyLocalizedLabels();
-  });
-
-  document.getElementById('btnSound')!.addEventListener('click', () => {
+  };
+  const toggleSound = () => {
     soundFx.enabled = !soundFx.enabled;
     persist();
     applyLocalizedLabels();
-  });
-
-  document.getElementById('btnLang')!.addEventListener('click', () => {
+  };
+  const toggleLang = () => {
     lang = lang === 'ko' ? 'en' : 'ko';
     persist();
     applyLocalizedLabels();
-  });
-
-  document.getElementById('btnTheme')!.addEventListener('click', () => {
+  };
+  const toggleTheme = () => {
     isLight = !isLight;
     document.documentElement.classList.toggle('light', isLight);
     scene3D.setTheme(isLight);
     persist();
     applyLocalizedLabels();
-  });
+  };
 
-  document.getElementById('btnSnapshot')!.addEventListener('click', () => {
-    const title = activeReaction ? (lang === 'ko' ? activeReaction.titleKo : activeReaction.titleEn) : t().appTitle;
-    const eq = activeReaction ? activeReaction.equation : '3D Molecular Lab Snapshot';
-    const dataUrl = scene3D.captureSnapshot(title, eq);
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = `chemistry-3d-${Date.now()}.png`;
-    a.click();
+  document.getElementById('btnAutoRotate')!.addEventListener('click', toggleRotate);
+  document.getElementById('btnMobAutoRotate')!.addEventListener('click', toggleRotate);
+  document.getElementById('btnSound')!.addEventListener('click', toggleSound);
+  document.getElementById('btnMobSound')!.addEventListener('click', toggleSound);
+  document.getElementById('btnLang')!.addEventListener('click', toggleLang);
+  document.getElementById('btnMobLang')!.addEventListener('click', toggleLang);
+  document.getElementById('btnTheme')!.addEventListener('click', toggleTheme);
+  document.getElementById('btnMobTheme')!.addEventListener('click', toggleTheme);
+  document.getElementById('btnSnapshot')!.addEventListener('click', doSnapshot);
+  document.getElementById('btnMobSnapshot')!.addEventListener('click', () => {
+    setSettingsOpen(false);
+    doSnapshot();
   });
 
   document.getElementById('btnClear')!.addEventListener('click', clearChamber);
+  document.getElementById('btnMobileClear')!.addEventListener('click', clearChamber);
+  document.getElementById('btnMobileExpand')!.addEventListener('click', toggleMobileExpand3D);
+
+  // Mobile Settings Modal
+  document.getElementById('btnMobileSettings')!.addEventListener('click', () => setSettingsOpen(true));
+  document.getElementById('btnCloseSettings')!.addEventListener('click', () => setSettingsOpen(false));
+  document.getElementById('settingsModal')!.addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) setSettingsOpen(false);
+  });
+
+  // Dismissible Inspector & Banner
   document.getElementById('btnCloseInsp')!.addEventListener('click', () => {
     selectedMolecule = null;
     scene3D.selectedMolId = null;
     document.getElementById('molInspector')!.classList.add('hidden');
   });
+  document.getElementById('btnCloseBanner')!.addEventListener('click', hideBanner);
 
+  // Lab Conditions (Desktop + Mobile)
+  document.getElementById('btnMobileTempToggle')!.addEventListener('click', () => {
+    setMobileTempDrawer(!mobileTempDrawerOpen);
+  });
   document.getElementById('tempSlider')!.addEventListener('input', (e) => {
     setTemperature(Number((e.target as HTMLInputElement).value));
     runReactionEvaluation(false);
   });
-
   document.querySelectorAll<HTMLButtonElement>('.temp-preset').forEach(btn => {
     btn.addEventListener('click', () => {
       setTemperature(Number(btn.dataset.temp));
@@ -955,17 +1170,25 @@ function bindEvents(): void {
     });
   });
 
-  document.getElementById('btnCatalyst')!.addEventListener('click', () => {
+  const toggleCatalyst = () => {
     engine.catalyst = !engine.catalyst;
     updateControlsUI();
     runReactionEvaluation(false);
-  });
-
-  document.getElementById('btnAqueous')!.addEventListener('click', () => {
+  };
+  const toggleAqueous = () => {
     engine.aqueous = !engine.aqueous;
     updateControlsUI();
+    // On mobile, briefly show indicator selector inside drawer if aqueous turned on
+    if (engine.aqueous && window.innerWidth < 1024 && !mobileTempDrawerOpen) {
+      setMobileTempDrawer(true);
+    }
     runReactionEvaluation(false);
-  });
+  };
+
+  document.getElementById('btnCatalyst')!.addEventListener('click', toggleCatalyst);
+  document.getElementById('btnMobileCatalyst')!.addEventListener('click', toggleCatalyst);
+  document.getElementById('btnAqueous')!.addEventListener('click', toggleAqueous);
+  document.getElementById('btnMobileAqueous')!.addEventListener('click', toggleAqueous);
 
   document.getElementById('selIndicator')!.addEventListener('change', (e) => {
     engine.indicator = (e.target as HTMLSelectElement).value as IndicatorType;
@@ -973,6 +1196,7 @@ function bindEvents(): void {
   });
 
   document.getElementById('btnSpark')!.addEventListener('click', triggerSpark);
+  document.getElementById('btnMobileSpark')!.addEventListener('click', triggerSpark);
   document.getElementById('btnZoomIn')!.addEventListener('click', () => scene3D.zoomStep(-2.5));
   document.getElementById('btnZoomOut')!.addEventListener('click', () => scene3D.zoomStep(2.5));
   document.getElementById('btnResetCam')!.addEventListener('click', () => scene3D.resetCamera());
@@ -989,7 +1213,6 @@ function bindEvents(): void {
     applyLocalizedLabels();
   });
 
-  // Desktop keyboard shortcuts (Space = Spark, Ctrl/Cmd+K = Clear)
   window.addEventListener('keydown', (e) => {
     if (document.activeElement?.tagName === 'INPUT') return;
     if (e.code === 'Space') {
@@ -998,16 +1221,24 @@ function bindEvents(): void {
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       clearChamber();
+    } else if (e.key === 'Escape' && settingsOpen) {
+      setSettingsOpen(false);
     }
   });
 
   // Android hardware back button support
   try {
     CapApp.addListener('backButton', () => {
-      if (selectedMolecule) {
+      if (settingsOpen) {
+        setSettingsOpen(false);
+      } else if (selectedMolecule) {
         selectedMolecule = null;
         scene3D.selectedMolId = null;
         document.getElementById('molInspector')!.classList.add('hidden');
+      } else if (mobileExpanded3D) {
+        toggleMobileExpand3D();
+      } else if (mobileTempDrawerOpen) {
+        setMobileTempDrawer(false);
       } else if (activeTab !== 'elements') {
         switchTab('elements');
       } else {
@@ -1045,8 +1276,8 @@ updateChamberUI();
 showBanner(
   lang === 'ko' ? '실험 준비 완료: 질소(N₂) + 산소(O₂)' : 'Ready: Nitrogen (N₂) + Oxygen (O₂)',
   lang === 'ko'
-    ? '상온(25°C)에선 질소 삼중결합이 강해 공존합니다. [⚡ 전기 방전]을 눌러 2단계 연쇄 산화(NO → NO₂)를 보거나, 오른쪽 [미션 도전]을 시작해 보세요!'
-    : 'N≡N triple bonds stay inert at 25°C. Press ⚡ Spark to trigger N₂+O₂ → 2NO → 2NO₂, or try the Missions tab!',
-  `⚡ ${t().sparkBtn}`,
+    ? '상온(25°C)에선 질소 삼중결합이 강해 공존합니다. ⚡ 방전을 눌러 2단계 연쇄 산화(NO → NO₂)를 확인해 보세요!'
+    : 'N≡N triple bonds stay inert at 25°C. Tap ⚡ Spark for N₂+O₂ → 2NO → 2NO₂!',
+  `⚡ ${t().sparkShort}`,
   triggerSpark
 );

@@ -231,12 +231,20 @@ export class ThreeChemistryScene {
     });
 
     window.addEventListener('resize', this.handleResize);
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => this.handleResize());
+      ro.observe(this.container);
+    }
     this.start();
   }
 
+  public resize(): void {
+    this.handleResize();
+  }
+
   private handleResize = (): void => {
-    const w = Math.max(280, this.container.clientWidth);
-    const h = Math.max(280, this.container.clientHeight);
+    const w = Math.max(200, this.container.clientWidth);
+    const h = Math.max(160, this.container.clientHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);

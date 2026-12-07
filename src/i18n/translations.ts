@@ -100,7 +100,18 @@ export const UI_TEXT = {
     polarity: '극성',
     polarYes: '극성 분자',
     polarNo: '무극성 / 대칭',
-    orbitHint: '드래그 3D 회전 · 핀치/휠 확대 · 분자 클릭 측정'
+    orbitHint: '드래그 3D 회전 · 핀치/휠 확대 · 분자 클릭 측정',
+    settingsTitle: '보기 및 앱 설정',
+    renderModeLabel: '3D 분자 표현 방식',
+    appOptionsLabel: '화면 · 소리 · 언어',
+    versionInfoLabel: '앱 버전 정보',
+    close: '닫기',
+    sparkShort: '방전/점화',
+    aqueousShort: '수용액',
+    catalystShort: '촉매',
+    tempShort: '온도',
+    expandView: '3D 크게 보기',
+    collapseView: '기본 크기로'
   },
   en: {
     appTitle: 'Chemistry 3D Reaction Lab',
@@ -165,6 +176,17 @@ export const UI_TEXT = {
     polarity: 'Polarity',
     polarYes: 'Polar',
     polarNo: 'Nonpolar / Symmetric',
-    orbitHint: 'Drag to orbit · Pinch/Scroll zoom · Click molecule to inspect'
+    orbitHint: 'Drag to orbit · Pinch/Scroll zoom · Click molecule to inspect',
+    settingsTitle: 'View & App Settings',
+    renderModeLabel: '3D Visualization Mode',
+    appOptionsLabel: 'Display · Audio · Language',
+    versionInfoLabel: 'App Version',
+    close: 'Close',
+    sparkShort: 'Spark',
+    aqueousShort: 'Aqueous',
+    catalystShort: 'Catalyst',
+    tempShort: 'Temp',
+    expandView: 'Expand 3D',
+    collapseView: 'Compact 3D'
   }
 } as const;
