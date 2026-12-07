@@ -1,6 +1,14 @@
-# 3D 원소 조합 화학 반응실 v2.0 (Chemistry 3D Lab)
+# 3D 원소 조합 화학 반응실 v2.1 (Chemistry 3D Lab)
+
+![Chemistry 3D Lab Feature Graphic](./screenshots/feature-graphic-1024x500.png)
 
 WebGL(Three.js) PBR 3D 렌더링 엔진 기반으로 **36종의 화학 원소**를 자유롭게 조합하고, 온도·고압·촉매·전기 방전·수용액(pH/지시약) 조건을 조절해 **실제 화학 반응과 3D 분자 구조·결정 격자**를 관찰할 수 있는 상용 수준의 멀티플랫폼 화학 시뮬레이터입니다.
+
+## 스크린샷 (Screenshots)
+
+| 번개 산화 (N₂+O₂) | 3D 소금 결정 (NaCl) | 수용액 pH · 황금비 앙금 | 에너지 다이어그램 | 교과 미션 & 도감 |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Lightning](./screenshots/01-mobile-lightning-reaction.png) | ![Salt Crystal](./screenshots/02-mobile-salt-crystal.png) | ![Aqueous pH](./screenshots/03-mobile-aqueous-ph.png) | ![Energy Diagram](./screenshots/04-mobile-energy-analysis.png) | ![Missions](./screenshots/05-mobile-missions.png) |
 
 ## 다운로드 (GitHub Releases)
 
