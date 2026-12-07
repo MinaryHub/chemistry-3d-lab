@@ -100,7 +100,10 @@ export class ChemistryEngine {
     if (el.diatomic) {
       const order: 1 | 2 | 3 = symbol === 'N' ? 3 : symbol === 'O' ? 2 : 1;
       const dist = symbol === 'H' ? 0.95 : 1.24;
-      const lenPm = symbol === 'H' ? 74 : symbol === 'N' ? 110 : symbol === 'O' ? 121 : 198;
+      const DIATOMIC_LEN_PM: Record<string, number> = {
+        H: 74, N: 110, O: 121, F: 141, Cl: 199, Br: 228, I: 267
+      };
+      const lenPm = DIATOMIC_LEN_PM[symbol] ?? 199;
       spec = {
         formula: `${symbol}₂`,
         baseFormula: `${symbol}2`,
@@ -176,18 +179,45 @@ export class ChemistryEngine {
     return '#ec4899';
   }
 
-  public getStoichiometrySummary(lang: Lang): { symbol: string; count: number; isLimiting: boolean }[] {
+  public getStoichiometrySummary(_lang: Lang): { symbol: string; count: number; isLimiting: boolean }[] {
     const raw = this.getRawElementCounts();
     const keys = Object.keys(raw);
     if (keys.length === 0) return [];
-    let minVal = Infinity;
-    for (const k of keys) {
-      if (raw[k] < minVal) minVal = raw[k];
-    }
-    return keys.map(symbol => ({
+
+    // Stoichiometric atom ratios for common elemental pairs
+    const RATIO_MAP: Record<string, Record<string, number>> = {
+      'H,O': { H: 2, O: 1 },
+      'H,N': { N: 1, H: 3 },
+      'C,H': { C: 1, H: 4 },
+      'C,O': { C: 1, O: 2 },
+      'O,S': { S: 1, O: 2 },
+      'F,S': { S: 1, F: 6 },
+      'F,Xe': { Xe: 1, F: 4 },
+      'Fe,O': { Fe: 2, O: 3 },
+      'Al,O': { Al: 2, O: 3 },
+      'O,P': { P: 4, O: 10 },
+      'Al,Br': { Al: 1, Br: 3 },
+      'Cl,Cu': { Cu: 1, Cl: 2 },
+      'O,Ti': { Ti: 1, O: 2 },
+      'O,Si': { Si: 1, O: 2 },
+      'I,Pb': { Pb: 1, I: 2 },
+      'H,S': { H: 2, S: 1 },
+      'Ag,S': { Ag: 2, S: 1 },
+      'Li,O': { Li: 2, O: 1 },
+      'K,O': { K: 1, O: 2 }
+    };
+    const sortedPair = keys.length >= 2 ? [keys[0], keys[1]].sort().join(',') : '';
+    const coeffs = RATIO_MAP[sortedPair];
+
+    const extents = keys.map(k => raw[k] / (coeffs?.[k] ?? 1));
+    const minExt = Math.min(...extents);
+    const maxExt = Math.max(...extents);
+    const hasExcess = keys.length >= 2 && maxExt - minExt > 1e-6;
+
+    return keys.map((symbol, i) => ({
       symbol,
       count: raw[symbol],
-      isLimiting: keys.length >= 2 && raw[symbol] === minVal
+      isLimiting: hasExcess && Math.abs(extents[i] - minExt) < 1e-6
     }));
   }
 
@@ -308,7 +338,22 @@ export class ChemistryEngine {
     return false;
   }
 
-  private toRecord(rx: ReactionDef, overrides?: { id?: string; titleKo?: string; titleEn?: string; equation?: string }): ReactionRecord {
+  private toRecord(
+    rx: ReactionDef,
+    overrides?: {
+      id?: string;
+      titleKo?: string;
+      titleEn?: string;
+      equation?: string;
+      enthalpy?: string;
+      enthalpyNum?: number;
+      exo?: boolean;
+      geometryKo?: string;
+      geometryEn?: string;
+      explainKo?: string;
+      explainEn?: string;
+    }
+  ): ReactionRecord {
     return {
       id: overrides?.id ?? rx.id,
       titleKo: overrides?.titleKo ?? rx.titleKo,
@@ -316,17 +361,17 @@ export class ChemistryEngine {
       categoryKo: rx.categoryKo,
       categoryEn: rx.categoryEn,
       equation: overrides?.equation ?? rx.equation,
-      enthalpy: rx.enthalpy,
-      enthalpyNum: rx.enthalpyNum,
+      enthalpy: overrides?.enthalpy ?? rx.enthalpy,
+      enthalpyNum: overrides?.enthalpyNum ?? rx.enthalpyNum,
       activationEa: rx.activationEa,
       catalyzedEa: rx.catalyzedEa ?? Math.max(12, Math.round(rx.activationEa * 0.45)),
-      exo: rx.exo,
+      exo: overrides?.exo ?? rx.exo,
       bondTypeKo: rx.bondTypeKo,
       bondTypeEn: rx.bondTypeEn,
-      geometryKo: rx.geometryKo,
-      geometryEn: rx.geometryEn,
-      explainKo: rx.explainKo,
-      explainEn: rx.explainEn,
+      geometryKo: overrides?.geometryKo ?? rx.geometryKo,
+      geometryEn: overrides?.geometryEn ?? rx.geometryEn,
+      explainKo: overrides?.explainKo ?? rx.explainKo,
+      explainEn: overrides?.explainEn ?? rx.explainEn,
       realWorldKo: rx.realWorldKo,
       realWorldEn: rx.realWorldEn,
       nextStepKo: rx.nextStepKo,
@@ -381,23 +426,17 @@ export class ChemistryEngine {
     const rawCounts = this.getRawElementCounts();
 
     for (const rx of sorted) {
-      // A. Molecule-based cascading/aqueous reactions
-      if (rx.requiresMolecules && rx.buildMoleculeProducts && rx.consumeMolecules && rx.minConsumeMolecules) {
+      // A. Molecule-based cascading/aqueous reactions (strict stoichiometric conservation)
+      if (rx.requiresMolecules && rx.buildMoleculeProducts && rx.consumeMolecules) {
         let hasAll = true;
-        for (const k of Object.keys(rx.requiresMolecules)) {
-          if ((molCounts[k] ?? 0) < rx.requiresMolecules[k]) { hasAll = false; break; }
+        for (const k of Object.keys(rx.consumeMolecules)) {
+          if ((molCounts[k] ?? 0) < rx.consumeMolecules[k]) { hasAll = false; break; }
         }
         if (!hasAll) continue;
         if (!this.canSatisfyConditions(rx, isSpark)) continue;
 
-        let canFull = true;
-        for (const k of Object.keys(rx.consumeMolecules)) {
-          if ((molCounts[k] ?? 0) < rx.consumeMolecules[k]) { canFull = false; break; }
-        }
-        const toConsume = canFull ? rx.consumeMolecules : rx.minConsumeMolecules;
-        const outCount = canFull ? 2 : 1;
-        const center = this.consumeNamedMolecules(toConsume);
-        const specs = rx.buildMoleculeProducts(outCount);
+        const center = this.consumeNamedMolecules(rx.consumeMolecules);
+        const specs = rx.buildMoleculeProducts(2);
         const created: MoleculeInstance[] = [];
 
         specs.forEach((p, idx) => {
@@ -440,7 +479,14 @@ export class ChemistryEngine {
           id: built.overrideId,
           titleKo: built.overrideTitleKo,
           titleEn: built.overrideTitleEn,
-          equation: built.overrideEquation
+          equation: built.overrideEquation,
+          enthalpy: built.overrideEnthalpy,
+          enthalpyNum: built.overrideEnthalpyNum,
+          exo: built.overrideExo,
+          geometryKo: built.overrideGeometryKo,
+          geometryEn: built.overrideGeometryEn,
+          explainKo: built.overrideExplainKo,
+          explainEn: built.overrideExplainEn
         });
         this.lastReaction = rec;
         return { record: rec, vfx: rx.vfx, center, created };
@@ -472,16 +518,23 @@ export class ChemistryEngine {
           id: built.overrideId,
           titleKo: built.overrideTitleKo,
           titleEn: built.overrideTitleEn,
-          equation: built.overrideEquation
+          equation: built.overrideEquation,
+          enthalpy: built.overrideEnthalpy,
+          enthalpyNum: built.overrideEnthalpyNum,
+          exo: built.overrideExo,
+          geometryKo: built.overrideGeometryKo,
+          geometryEn: built.overrideGeometryEn,
+          explainKo: built.overrideExplainKo,
+          explainEn: built.overrideExplainEn
         });
         this.lastReaction = rec;
         return { record: rec, vfx: rx.vfx, center, created };
       }
     }
 
-    // D. High-Temperature Metallic Alloy Fusion
-    const metals = Object.keys(rawCounts).filter(el => ['alkali', 'alkaline', 'transition', 'metal'].includes(ELEMENTS[el].cat));
-    if (metals.length >= 2 && (this.temp >= 1000 || isSpark)) {
+    // D. High-Temperature Metallic Alloy Fusion (dry furnace only; excludes volatile alkali metals)
+    const metals = Object.keys(rawCounts).filter(el => ['alkaline', 'transition', 'metal'].includes(ELEMENTS[el].cat));
+    if (!this.aqueous && metals.length >= 2 && (this.temp >= 1000 || isSpark)) {
       const pair = [metals[0], metals[1]].sort();
       const [mA, mB] = pair;
       const alloyKey = `${mA}_${mB}`;
@@ -560,17 +613,27 @@ export class ChemistryEngine {
       };
     }
 
-    // Check matching reactions blocked by aqueous / catalyst / temperature
+    // Check matching reactions blocked by stoichiometry / aqueous / catalyst / temperature
     for (const rx of REACTIONS) {
-      if (rx.requiresMolecules) {
-        const hasAll = Object.keys(rx.requiresMolecules).every(k => (molCounts[k] ?? 0) >= rx.requiresMolecules![k]);
-        if (!hasAll) continue;
+      if (rx.requiresMolecules && rx.consumeMolecules) {
+        const keys = Object.keys(rx.consumeMolecules);
+        const hasEveryKind = keys.every(k => (molCounts[k] ?? 0) >= 1);
+        if (!hasEveryKind) continue;
+        const hasExact = keys.every(k => (molCounts[k] ?? 0) >= rx.consumeMolecules![k]);
+        if (!hasExact) {
+          return {
+            titleKo: `${rx.titleKo} — 반응물 개수 부족`,
+            titleEn: `${rx.titleEn} — Need More Reactant Molecules`,
+            descKo: `질량 보존 비율(${rx.equation})을 맞추기 위해 부족한 반응물을 더 투입해 주세요.`,
+            descEn: `Add more reactant molecules to satisfy stoichiometry (${rx.equation}).`
+          };
+        }
         if (rx.requiresAqueous && !this.aqueous) {
           return {
             titleKo: `수용액 필요: ${rx.equation}`,
             titleEn: `Aqueous Mode Needed: ${rx.equation}`,
-            descKo: '이 반응은 물(수용액) 속에서 일어납니다. [수용액(H₂O) ON]을 켜보세요!',
-            descEn: 'This reaction occurs in water. Enable Aqueous (H₂O) mode!',
+            descKo: '이 반응은 물(수용액) 속에서 이온화되어 일어납니다. [수용액(H₂O) ON]을 켜보세요!',
+            descEn: 'This ionic reaction requires water. Enable Aqueous (H₂O) mode!',
             actionType: 'aqueous'
           };
         }
@@ -590,6 +653,30 @@ export class ChemistryEngine {
             titleEn: `Activation Barrier: ${rx.equation}`,
             descKo: `온도를 ${rx.minTemp}°C 이상으로 높이거나 ⚡ 전기 방전을 눌러보세요!`,
             descEn: `Raise temperature ≥ ${rx.minTemp}°C or trigger ⚡ Spark!`,
+            actionType: rx.needsSpark ? 'spark' : 'heat',
+            actionTemp: rx.minTemp
+          };
+        }
+      }
+
+      if (rx.dynamicMatch && rx.buildDynamic) {
+        const matched = rx.dynamicMatch(rawCounts);
+        if (!matched) continue;
+        const testBuilt = rx.buildDynamic(matched, rawCounts);
+        if (!testBuilt) {
+          return {
+            titleKo: `${rx.titleKo} — 원소 비율 부족`,
+            titleEn: `${rx.titleEn} — Need More Reactants`,
+            descKo: `${ELEMENTS[matched].ko}(${matched})의 원자가에 맞게 할로젠 원소를 추가로 투입해 주세요.`,
+            descEn: `Add more halogen atoms to match the valence of ${ELEMENTS[matched].en} (${matched}).`
+          };
+        }
+        if (this.temp < rx.minTemp) {
+          return {
+            titleKo: `활성화 에너지 대기: ${testBuilt.overrideEquation ?? rx.equation}`,
+            titleEn: `Waiting for Activation Energy: ${testBuilt.overrideEquation ?? rx.equation}`,
+            descKo: `${rx.minTemp}°C 이상 가열하거나 ⚡ 점화를 누르세요!`,
+            descEn: `Heat to ≥ ${rx.minTemp}°C or press ⚡ Spark!`,
             actionType: rx.needsSpark ? 'spark' : 'heat',
             actionTemp: rx.minTemp
           };
@@ -644,9 +731,9 @@ export class ChemistryEngine {
       }
     }
 
-    // Two metals ready for alloy
-    const metals = elKeys.filter(el => ['alkali', 'alkaline', 'transition', 'metal'].includes(ELEMENTS[el].cat));
-    if (metals.length >= 2 && this.temp < 1000) {
+    // Two metals ready for alloy (dry mode only, excluding volatile alkali metals)
+    const metals = elKeys.filter(el => ['alkaline', 'transition', 'metal'].includes(ELEMENTS[el].cat));
+    if (!this.aqueous && metals.length >= 2 && this.temp < 1000) {
       return {
         titleKo: '두 금속 혼합 상태 (합금 대기)',
         titleEn: 'Two Metals Ready to Alloy',

@@ -130,3 +130,189 @@ describe('ChemistryEngine — Commercial v2.0 Core Verification', () => {
     expect(res?.record.titleEn).toContain('Bronze');
   });
 });
+
+describe('ChemistryEngine — Scientific Accuracy & Conservation of Mass', () => {
+  function countAllAtoms(eng: ChemistryEngine): Record<string, number> {
+    const totals: Record<string, number> = {};
+    for (const m of eng.molecules) {
+      for (const a of m.atoms) {
+        totals[a.el] = (totals[a.el] ?? 0) + 1;
+      }
+    }
+    return totals;
+  }
+
+  it('builds true 1K+2O KO2 superoxide (not K2O) and Na2O2 sodium peroxide in excess O2', () => {
+    const eng = new ChemistryEngine();
+    eng.addElement('K');
+    eng.addElement('O'); // O2
+    eng.temp = 200;
+    const before = countAllAtoms(eng);
+    const res = eng.evaluateReactions(false);
+    expect(res?.record.id).toBe('k_o');
+    expect(countAllAtoms(eng)).toEqual(before);
+    const ko2 = eng.molecules[0];
+    expect(ko2.baseFormula).toBe('KO2');
+    expect(ko2.atoms.filter(a => a.el === 'K').length).toBe(1);
+    expect(ko2.atoms.filter(a => a.el === 'O').length).toBe(2);
+    expect(ko2.mass).toBeCloseTo(71.1, 1);
+
+    // Excess O2 + 2 Na -> Na2O2 peroxide
+    eng.reset();
+    eng.addElement('Na');
+    eng.addElement('Na');
+    eng.addElement('O'); // O2
+    eng.temp = 200;
+    const beforeNa = countAllAtoms(eng);
+    const resNa = eng.evaluateReactions(false);
+    expect(resNa?.record.id).toBe('na_o');
+    expect(countAllAtoms(eng)).toEqual(beforeNa);
+    expect(eng.molecules[0].baseFormula).toBe('Na2O2');
+    expect(eng.molecules[0].atoms.length).toBe(4);
+  });
+
+  it('builds true 14-atom P4O10 cage and 10-atom P4O6 cage with exact atom conservation', () => {
+    const eng = new ChemistryEngine();
+    for (let i = 0; i < 4; i++) eng.addElement('P');
+    for (let i = 0; i < 5; i++) eng.addElement('O'); // 10 O atoms
+    const before10 = countAllAtoms(eng);
+    const res10 = eng.evaluateReactions(false);
+    expect(res10?.record.id).toBe('p_o');
+    expect(countAllAtoms(eng)).toEqual(before10);
+    const p4o10 = eng.molecules[0];
+    expect(p4o10.baseFormula).toBe('P4O10');
+    expect(p4o10.atoms.length).toBe(14);
+    expect(p4o10.bonds.filter(b => b.order === 2).length).toBe(4);
+    expect(p4o10.mass).toBeCloseTo(283.89, 1);
+
+    // Limited O2 (3 O2 = 6 O atoms) -> P4O6
+    eng.reset();
+    for (let i = 0; i < 4; i++) eng.addElement('P');
+    for (let i = 0; i < 3; i++) eng.addElement('O');
+    const before6 = countAllAtoms(eng);
+    const res6 = eng.evaluateReactions(false);
+    expect(res6?.record.id).toBe('p_o_trioxide');
+    expect(countAllAtoms(eng)).toEqual(before6);
+    expect(eng.molecules[0].baseFormula).toBe('P4O6');
+    expect(eng.molecules[0].atoms.length).toBe(10);
+  });
+
+  it('renders SF4 as polar seesaw (not tetrahedral) and overrides equation/enthalpy', () => {
+    const eng = new ChemistryEngine();
+    eng.addElement('S');
+    eng.addElement('F');
+    eng.addElement('F'); // 4 F atoms
+    const before = countAllAtoms(eng);
+    const res = eng.evaluateReactions(false);
+    expect(res?.record.id).toBe('s_f4');
+    expect(res?.record.equation).toContain('SF₄');
+    expect(res?.record.enthalpyNum).toBe(-763.2);
+    expect(countAllAtoms(eng)).toEqual(before);
+    const sf4 = eng.molecules[0];
+    expect(sf4.baseFormula).toBe('SF4');
+    expect(sf4.polar).toBe(true);
+    expect(sf4.bondAngleDeg).toBe(101.6);
+  });
+
+  it('enforces exact stoichiometry on CH4 combustion, Zn+2HCl, and endothermic C2H2', () => {
+    const eng = new ChemistryEngine();
+    // Endothermic acetylene: 2C + H2 -> C2H2 (+226.7 kJ/mol)
+    eng.addElement('C');
+    eng.addElement('C');
+    eng.addElement('H'); // H2
+    eng.catalyst = true;
+    eng.temp = 600;
+    const ace = eng.evaluateReactions(false);
+    expect(ace?.record.id).toBe('c_h_acetylene');
+    expect(ace?.record.exo).toBe(false);
+    expect(ace?.record.enthalpyNum).toBe(226.7);
+
+    // CH4 + 1 O2 must NOT combust (needs 2 O2)
+    eng.reset();
+    eng.addElement('C');
+    eng.addElement('H');
+    eng.addElement('H');
+    eng.catalyst = true;
+    eng.temp = 600;
+    expect(eng.evaluateReactions(false)?.record.id).toBe('c_h');
+    eng.addElement('O'); // only 1 O2
+    expect(eng.evaluateReactions(true)).toBeNull();
+    eng.addElement('O'); // now 2 O2
+    const beforeBurn = countAllAtoms(eng);
+    const burn = eng.evaluateReactions(true);
+    expect(burn?.record.id).toBe('ch4_burn');
+    expect(burn?.record.enthalpyNum).toBe(-802.3);
+    expect(countAllAtoms(eng)).toEqual(beforeBurn);
+  });
+
+  it('prevents invalid halides (SiF, AlF, AlCl2), dry aqueous displacement, and aqueous/alkali alloys', () => {
+    const eng = new ChemistryEngine();
+    // Si + 1 F2 (2 F) must NOT produce invalid SiF
+    eng.addElement('Si');
+    eng.addElement('F');
+    expect(eng.evaluateReactions(false)).toBeNull();
+    eng.addElement('F'); // now 4 F -> SiF4
+    expect(eng.evaluateReactions(false)?.record.id).toBe('f_si');
+
+    // Al + 1 Cl2 (2 Cl) must NOT produce invalid AlCl2
+    eng.reset();
+    eng.addElement('Al');
+    eng.addElement('Cl');
+    eng.temp = 300;
+    expect(eng.evaluateReactions(true)).toBeNull();
+
+    // Dry Fe + CuCl2 must NOT displace without aqueous mode
+    eng.reset();
+    eng.addElement('Cu');
+    eng.addElement('Cl');
+    eng.temp = 250;
+    expect(eng.evaluateReactions(true)?.record.id).toBe('cu_cl');
+    eng.temp = 25;
+    eng.addElement('Fe');
+    expect(eng.evaluateReactions(false)).toBeNull();
+    eng.aqueous = true;
+    expect(eng.evaluateReactions(false)?.record.id).toBe('fe_cucl2');
+
+    // Alkali metal Na + Fe must NOT forge a 1200°C alloy, nor Cu + Sn underwater
+    eng.reset();
+    eng.aqueous = false;
+    eng.addElement('Na');
+    eng.addElement('Fe');
+    eng.temp = 1200;
+    expect(eng.evaluateReactions(false)).toBeNull();
+
+    eng.reset();
+    eng.aqueous = true;
+    eng.addElement('Cu');
+    eng.addElement('Sn');
+    eng.temp = 1200;
+    expect(eng.evaluateReactions(true)).toBeNull();
+  });
+
+  it('uses accurate halogen bond lengths, omits diatomic bond angles, and computes true limiting reactant', () => {
+    const eng = new ChemistryEngine();
+    const f2 = eng.addElement('F')!;
+    const cl2 = eng.addElement('Cl')!;
+    const br2 = eng.addElement('Br')!;
+    const i2 = eng.addElement('I')!;
+    expect(f2.bondLengthPm).toBe(141);
+    expect(cl2.bondLengthPm).toBe(199);
+    expect(br2.bondLengthPm).toBe(228);
+    expect(i2.bondLengthPm).toBe(267);
+    expect(f2.bondAngleDeg).toBeUndefined();
+
+    // Limiting reactant for 2H2 + O2 -> 2H2O: 2 H atoms + 2 O atoms -> H is limiting (2/2=1 < 2/1=2)
+    eng.reset();
+    eng.addElement('H'); // 2 H
+    eng.addElement('O'); // 2 O
+    const summary = eng.getStoichiometrySummary('en');
+    const hRow = summary.find(r => r.symbol === 'H')!;
+    const oRow = summary.find(r => r.symbol === 'O')!;
+    expect(hRow.isLimiting).toBe(true);
+    expect(oRow.isLimiting).toBe(false);
+
+    // Gaseous H2 + O2 enthalpy matches 2H2O(g) (-483.6 kJ/mol)
+    const h2oRes = eng.evaluateReactions(true);
+    expect(h2oRes?.record.enthalpyNum).toBe(-483.6);
+  });
+});

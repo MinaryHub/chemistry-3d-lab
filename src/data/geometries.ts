@@ -34,7 +34,6 @@ export function makeDiatomic(
       { el: elB, lx:  dist * 0.5, ly: 0, lz: 0, charge: chargeB, partialCharge: pB }
     ],
     bonds: [{ a: 0, b: 1, order, style, lengthPm }],
-    bondAngleDeg: 180,
     bondLengthPm: lengthPm,
     polar
   };
@@ -292,20 +291,120 @@ export function makeSesquioxide(metal: string, ox = 'O', mCharge = '³⁺', oCha
   };
 }
 
-export function makeP4O10(): GeomResult {
-  const k = 1.0;
+export function makeSeesaw5(center: string, side: string, dist = 1.34, lengthPm = 160): GeomResult {
+  // VSEPR AX4E (C2v): axial ~173 deg (bent slightly away from lone pair on +y), equatorial ~101.6 deg
+  const axAngle = (86.5 * Math.PI) / 180;
+  const eqHalf = (50.8 * Math.PI) / 180;
+  const [pC, pS] = autoPartial(center, side);
   return {
     atoms: [
-      { el: 'P', lx:  k, ly:  k, lz:  k, charge: '', partialCharge: 0.55 },
-      { el: 'P', lx:  k, ly: -k, lz: -k, charge: '', partialCharge: 0.55 },
-      { el: 'P', lx: -k, ly:  k, lz: -k, charge: '', partialCharge: 0.55 },
-      { el: 'P', lx: -k, ly: -k, lz:  k, charge: '', partialCharge: 0.55 },
-      { el: 'O', lx:  k * 1.1, ly: 0, lz: 0, charge: '', partialCharge: -0.45 },
-      { el: 'O', lx: -k * 1.1, ly: 0, lz: 0, charge: '', partialCharge: -0.45 },
-      { el: 'O', lx: 0, ly:  k * 1.1, lz: 0, charge: '', partialCharge: -0.45 },
-      { el: 'O', lx: 0, ly: -k * 1.1, lz: 0, charge: '', partialCharge: -0.45 },
-      { el: 'O', lx: 0, ly: 0, lz:  k * 1.1, charge: '', partialCharge: -0.45 },
-      { el: 'O', lx: 0, ly: 0, lz: -k * 1.1, charge: '', partialCharge: -0.45 }
+      { el: center, lx: 0, ly: 0.15, lz: 0, charge: '', partialCharge: pC },
+      { el: side, lx:  Math.sin(axAngle) * dist, ly: 0.15 - Math.cos(axAngle) * dist, lz: 0, charge: '', partialCharge: pS },
+      { el: side, lx: -Math.sin(axAngle) * dist, ly: 0.15 - Math.cos(axAngle) * dist, lz: 0, charge: '', partialCharge: pS },
+      { el: side, lx: 0, ly: 0.15 - Math.cos(eqHalf) * dist, lz:  Math.sin(eqHalf) * dist, charge: '', partialCharge: pS },
+      { el: side, lx: 0, ly: 0.15 - Math.cos(eqHalf) * dist, lz: -Math.sin(eqHalf) * dist, charge: '', partialCharge: pS }
+    ],
+    bonds: [
+      { a: 0, b: 1, order: 1, style: 'covalent', lengthPm: lengthPm + 5 },
+      { a: 0, b: 2, order: 1, style: 'covalent', lengthPm: lengthPm + 5 },
+      { a: 0, b: 3, order: 1, style: 'covalent', lengthPm: lengthPm - 5 },
+      { a: 0, b: 4, order: 1, style: 'covalent', lengthPm: lengthPm - 5 }
+    ],
+    bondAngleDeg: 101.6,
+    bondLengthPm: lengthPm,
+    polar: true
+  };
+}
+
+export function makeSuperoxide(metal: string, lengthPm = 128): GeomResult {
+  // M+ coordinated side-on to superoxide O2- (O-O bond order ~1.5, 128 pm)
+  return {
+    atoms: [
+      { el: metal, lx: -1.3, ly: 0, lz: 0, charge: '+', partialCharge: 0.95 },
+      { el: 'O', lx: 0.45, ly:  0.62, lz: 0, charge: '', partialCharge: -0.48 },
+      { el: 'O', lx: 0.45, ly: -0.62, lz: 0, charge: '−', partialCharge: -0.48 }
+    ],
+    bonds: [
+      { a: 1, b: 2, order: 2, style: 'covalent', lengthPm },
+      { a: 0, b: 1, order: 1, style: 'ionic', lengthPm: 271 },
+      { a: 0, b: 2, order: 1, style: 'ionic', lengthPm: 271 }
+    ],
+    bondAngleDeg: 27,
+    bondLengthPm: lengthPm,
+    polar: true
+  };
+}
+
+export function makePeroxide(metal: string, lengthPm = 149): GeomResult {
+  // 2 M+ with peroxide O2(2-) anion (O-O single bond, 149 pm)
+  return {
+    atoms: [
+      { el: 'O', lx: -0.66, ly: 0, lz: 0, charge: '−', partialCharge: -0.85 },
+      { el: 'O', lx:  0.66, ly: 0, lz: 0, charge: '−', partialCharge: -0.85 },
+      { el: metal, lx: -1.9, ly:  0.35, lz: 0, charge: '+', partialCharge: 0.85 },
+      { el: metal, lx:  1.9, ly: -0.35, lz: 0, charge: '+', partialCharge: 0.85 }
+    ],
+    bonds: [
+      { a: 0, b: 1, order: 1, style: 'covalent', lengthPm },
+      { a: 0, b: 2, order: 1, style: 'ionic', lengthPm: 230 },
+      { a: 1, b: 3, order: 1, style: 'ionic', lengthPm: 230 }
+    ],
+    bondAngleDeg: 180,
+    bondLengthPm: lengthPm,
+    polar: false
+  };
+}
+
+export function makeP4O6(): GeomResult {
+  // Adamantane cage: 4 P + 6 bridging O (P-O 164 pm)
+  const k = 0.95;
+  return {
+    atoms: [
+      { el: 'P', lx:  k, ly:  k, lz:  k, charge: '', partialCharge: 0.45 },
+      { el: 'P', lx:  k, ly: -k, lz: -k, charge: '', partialCharge: 0.45 },
+      { el: 'P', lx: -k, ly:  k, lz: -k, charge: '', partialCharge: 0.45 },
+      { el: 'P', lx: -k, ly: -k, lz:  k, charge: '', partialCharge: 0.45 },
+      { el: 'O', lx:  k * 1.15, ly: 0, lz: 0, charge: '', partialCharge: -0.3 },
+      { el: 'O', lx: -k * 1.15, ly: 0, lz: 0, charge: '', partialCharge: -0.3 },
+      { el: 'O', lx: 0, ly:  k * 1.15, lz: 0, charge: '', partialCharge: -0.3 },
+      { el: 'O', lx: 0, ly: -k * 1.15, lz: 0, charge: '', partialCharge: -0.3 },
+      { el: 'O', lx: 0, ly: 0, lz:  k * 1.15, charge: '', partialCharge: -0.3 },
+      { el: 'O', lx: 0, ly: 0, lz: -k * 1.15, charge: '', partialCharge: -0.3 }
+    ],
+    bonds: [
+      { a: 0, b: 4, order: 1, style: 'covalent', lengthPm: 164 }, { a: 1, b: 4, order: 1, style: 'covalent', lengthPm: 164 },
+      { a: 2, b: 5, order: 1, style: 'covalent', lengthPm: 164 }, { a: 3, b: 5, order: 1, style: 'covalent', lengthPm: 164 },
+      { a: 0, b: 6, order: 1, style: 'covalent', lengthPm: 164 }, { a: 2, b: 6, order: 1, style: 'covalent', lengthPm: 164 },
+      { a: 1, b: 7, order: 1, style: 'covalent', lengthPm: 164 }, { a: 3, b: 7, order: 1, style: 'covalent', lengthPm: 164 },
+      { a: 0, b: 8, order: 1, style: 'covalent', lengthPm: 164 }, { a: 3, b: 8, order: 1, style: 'covalent', lengthPm: 164 },
+      { a: 1, b: 9, order: 1, style: 'covalent', lengthPm: 164 }, { a: 2, b: 9, order: 1, style: 'covalent', lengthPm: 164 }
+    ],
+    bondAngleDeg: 109.5,
+    bondLengthPm: 164,
+    polar: false
+  };
+}
+
+export function makeP4O10(): GeomResult {
+  // Adamantane cage: 4 P + 6 bridging O (160 pm) + 4 terminal P=O oxygens (143 pm) = 14 atoms
+  const k = 0.92;
+  const t = k * 1.72;
+  return {
+    atoms: [
+      { el: 'P', lx:  k, ly:  k, lz:  k, charge: '', partialCharge: 0.65 },
+      { el: 'P', lx:  k, ly: -k, lz: -k, charge: '', partialCharge: 0.65 },
+      { el: 'P', lx: -k, ly:  k, lz: -k, charge: '', partialCharge: 0.65 },
+      { el: 'P', lx: -k, ly: -k, lz:  k, charge: '', partialCharge: 0.65 },
+      { el: 'O', lx:  k * 1.15, ly: 0, lz: 0, charge: '', partialCharge: -0.4 },
+      { el: 'O', lx: -k * 1.15, ly: 0, lz: 0, charge: '', partialCharge: -0.4 },
+      { el: 'O', lx: 0, ly:  k * 1.15, lz: 0, charge: '', partialCharge: -0.4 },
+      { el: 'O', lx: 0, ly: -k * 1.15, lz: 0, charge: '', partialCharge: -0.4 },
+      { el: 'O', lx: 0, ly: 0, lz:  k * 1.15, charge: '', partialCharge: -0.4 },
+      { el: 'O', lx: 0, ly: 0, lz: -k * 1.15, charge: '', partialCharge: -0.4 },
+      { el: 'O', lx:  t, ly:  t, lz:  t, charge: '', partialCharge: -0.55 },
+      { el: 'O', lx:  t, ly: -t, lz: -t, charge: '', partialCharge: -0.55 },
+      { el: 'O', lx: -t, ly:  t, lz: -t, charge: '', partialCharge: -0.55 },
+      { el: 'O', lx: -t, ly: -t, lz:  t, charge: '', partialCharge: -0.55 }
     ],
     bonds: [
       { a: 0, b: 4, order: 1, style: 'covalent', lengthPm: 160 }, { a: 1, b: 4, order: 1, style: 'covalent', lengthPm: 160 },
@@ -313,7 +412,11 @@ export function makeP4O10(): GeomResult {
       { a: 0, b: 6, order: 1, style: 'covalent', lengthPm: 160 }, { a: 2, b: 6, order: 1, style: 'covalent', lengthPm: 160 },
       { a: 1, b: 7, order: 1, style: 'covalent', lengthPm: 160 }, { a: 3, b: 7, order: 1, style: 'covalent', lengthPm: 160 },
       { a: 0, b: 8, order: 1, style: 'covalent', lengthPm: 160 }, { a: 3, b: 8, order: 1, style: 'covalent', lengthPm: 160 },
-      { a: 1, b: 9, order: 1, style: 'covalent', lengthPm: 160 }, { a: 2, b: 9, order: 1, style: 'covalent', lengthPm: 160 }
+      { a: 1, b: 9, order: 1, style: 'covalent', lengthPm: 160 }, { a: 2, b: 9, order: 1, style: 'covalent', lengthPm: 160 },
+      { a: 0, b: 10, order: 2, style: 'covalent', lengthPm: 143 },
+      { a: 1, b: 11, order: 2, style: 'covalent', lengthPm: 143 },
+      { a: 2, b: 12, order: 2, style: 'covalent', lengthPm: 143 },
+      { a: 3, b: 13, order: 2, style: 'covalent', lengthPm: 143 }
     ],
     bondAngleDeg: 109.5,
     bondLengthPm: 160,

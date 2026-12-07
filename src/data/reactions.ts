@@ -11,9 +11,13 @@ import {
   makeLinear3,
   makeOctahedral7,
   makeP4O10,
+  makeP4O6,
+  makePeroxide,
   makePyramidal4,
+  makeSeesaw5,
   makeSesquioxide,
   makeSquarePlanar5,
+  makeSuperoxide,
   makeTetrahedral5,
   makeTrigonalPlanar4
 } from './geometries';
@@ -55,7 +59,7 @@ export const REACTIONS: ReactionDef[] = [
     equation: 'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',
     requiresMolecules: { HCl: 1, NaOH: 1 },
     consumeMolecules: { HCl: 1, NaOH: 1 },
-    minConsumeMolecules: { HCl: 1, NaOH: 1 },
+    requiresAqueous: true,
     minTemp: 25,
     activationEa: 15,
     enthalpyNum: -57.3,
@@ -88,7 +92,7 @@ export const REACTIONS: ReactionDef[] = [
     equation: 'HCl(aq) + KOH(aq) → KCl(aq) + H₂O(l)',
     requiresMolecules: { HCl: 1, KOH: 1 },
     consumeMolecules: { HCl: 1, KOH: 1 },
-    minConsumeMolecules: { HCl: 1, KOH: 1 },
+    requiresAqueous: true,
     minTemp: 25,
     activationEa: 15,
     enthalpyNum: -57.3,
@@ -119,13 +123,12 @@ export const REACTIONS: ReactionDef[] = [
     categoryKo: '유기 탄화수소 연소',
     categoryEn: 'Organic Combustion',
     equation: 'CH₄(g) + 2O₂(g) → CO₂(g) + 2H₂O(g)',
-    requiresMolecules: { CH4: 1, O2: 1 },
+    requiresMolecules: { CH4: 1, O2: 2 },
     consumeMolecules: { CH4: 1, O2: 2 },
-    minConsumeMolecules: { CH4: 1, O2: 1 },
     minTemp: 540,
     activationEa: 150,
-    enthalpyNum: -890.8,
-    enthalpy: '-890.8 kJ/mol',
+    enthalpyNum: -802.3,
+    enthalpy: '-802.3 kJ/mol',
     exo: true,
     needsSpark: true,
     needsCatalyst: false,
@@ -134,8 +137,8 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '직선형 CO₂ + 굽은형 H₂O',
     geometryEn: 'Linear CO₂ + Bent H₂O',
     vfx: { type: 'explosion', color1: '#3b82f6', color2: '#fb923c', flashColor: '#60a5fa', intensity: 1.6, shake: 11 },
-    explainKo: '정사면체 메탄(CH₄)의 C-H 결합 4개가 산소(O₂)와 만나 완전히 끊어지며, 푸른 가스레인지 불꽃과 막대한 연소열(-890.8 kJ/mol)을 방출하고 CO₂와 H₂O로 바뀝니다.',
-    explainEn: 'All four C–H bonds in tetrahedral methane oxidize cleanly into CO₂ and H₂O, emitting a crisp blue flame and 890.8 kJ/mol.',
+    explainKo: '정사면체 메탄(CH₄)의 C-H 결합 4개가 산소(2O₂)와 만나 완전히 끊어지며, 푸른 가스레인지 불꽃과 연소열(-802.3 kJ/mol, 수증기 기준)을 방출하고 CO₂와 2H₂O로 바뀝니다.',
+    explainEn: 'All four C–H bonds in tetrahedral methane oxidize cleanly with 2O₂ into CO₂ and 2H₂O(g), emitting a crisp blue flame and 802.3 kJ/mol (LHV).',
     realWorldKo: '가정용 도시가스(LNG)와 차세대 메탄 로켓 엔진(Starship Raptor 등)의 주 연소 반응입니다.',
     realWorldEn: 'Powers household natural gas stoves and modern methalox orbital rocket engines.',
     buildMoleculeProducts: () => [
@@ -153,9 +156,8 @@ export const REACTIONS: ReactionDef[] = [
     categoryKo: '대기 연쇄 산화 반응',
     categoryEn: 'Atmospheric Cascade Oxidation',
     equation: '2NO(g) + O₂(g) → 2NO₂(g)',
-    requiresMolecules: { NO: 1, O2: 1 },
+    requiresMolecules: { NO: 2, O2: 1 },
     consumeMolecules: { NO: 2, O2: 1 },
-    minConsumeMolecules: { NO: 1, O2: 1 },
     minTemp: 25,
     activationEa: 18,
     enthalpyNum: -114.1,
@@ -168,17 +170,14 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '굽은형 (결합각 134°)',
     geometryEn: 'Bent (134°)',
     vfx: { type: 'gas', color1: '#c2410c', color2: '#f97316', flashColor: '#ea580c', intensity: 1.0, shake: 4 },
-    explainKo: '홀전자를 가진 일산화질소(NO) 라디칼이 주변 산소(O₂)와 상온에서도 즉시 결합해 특유의 적갈색 기체 이산화질소(NO₂)로 변합니다.',
-    explainEn: 'Unpaired-electron NO radicals rapidly oxidize in room-temperature O₂ into reddish-brown NO₂ gas.',
+    explainKo: '홀전자를 가진 일산화질소(NO) 라디칼 2분자가 산소(O₂)와 상온에서도 즉시 결합해 특유의 적갈색 기체 이산화질소(2NO₂)로 변합니다.',
+    explainEn: 'Two unpaired-electron NO radicals rapidly oxidize with O₂ at room temperature into reddish-brown 2NO₂ gas.',
     realWorldKo: '번개나 내연기관에서 생성된 NO가 대기 중 산소와 만나 갈색 스모그와 질산성 비의 전구체가 됩니다.',
     realWorldEn: 'Forms brown photochemical smog and dissolves into rainwater as natural nitrate fertilizer.',
-    buildMoleculeProducts: (count) => {
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        out.push({ formula: 'NO₂', baseFormula: 'NO2', nameKo: '이산화질소', nameEn: 'Nitrogen Dioxide', pHContribution: -1.5, ...makeBent3('N', 'O', 134, 2, 1.24, 'covalent', '', '', 119) });
-      }
-      return out;
-    }
+    buildMoleculeProducts: () => [
+      { formula: 'NO₂', baseFormula: 'NO2', nameKo: '이산화질소', nameEn: 'Nitrogen Dioxide', pHContribution: -1.5, ...makeBent3('N', 'O', 134, 2, 1.24, 'covalent', '', '', 119) },
+      { formula: 'NO₂', baseFormula: 'NO2', nameKo: '이산화질소', nameEn: 'Nitrogen Dioxide', pHContribution: -1.5, ...makeBent3('N', 'O', 134, 2, 1.24, 'covalent', '', '', 119) }
+    ]
   },
   {
     id: 'so2_to_so3',
@@ -189,9 +188,8 @@ export const REACTIONS: ReactionDef[] = [
     categoryKo: '촉매 산화 연쇄 반응',
     categoryEn: 'Catalytic Oxidation',
     equation: '2SO₂(g) + O₂(g) ⇌ 2SO₃(g)',
-    requiresMolecules: { SO2: 1, O2: 1 },
+    requiresMolecules: { SO2: 2, O2: 1 },
     consumeMolecules: { SO2: 2, O2: 1 },
-    minConsumeMolecules: { SO2: 1, O2: 1 },
     minTemp: 400,
     activationEa: 240,
     catalyzedEa: 95,
@@ -205,17 +203,14 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '정삼각 평면형 (120°)',
     geometryEn: 'Trigonal Planar (120°)',
     vfx: { type: 'smoke', color1: '#e2e8f0', color2: '#60a5fa', flashColor: '#93c5fd', intensity: 1.1, shake: 4 },
-    explainKo: '촉매(V₂O₅)와 450°C 조건에서 굽은형 SO₂가 산소와 결합해 완벽한 정삼각 평면형(120°) 삼산화황(SO₃)이 됩니다.',
-    explainEn: 'Over catalyst at 450°C, bent SO₂ oxidizes into symmetric trigonal-planar SO₃.',
+    explainKo: '촉매(V₂O₅)와 450°C 조건에서 굽은형 2SO₂가 산소(O₂)와 결합해 완벽한 정삼각 평면형(120°) 삼산화황(2SO₃)이 됩니다.',
+    explainEn: 'Over V₂O₅ catalyst at 450°C, 2SO₂ oxidizes with O₂ into symmetric trigonal-planar 2SO₃.',
     realWorldKo: '현대 화학 산업의 쌀이라 불리는 황산(H₂SO₄) 대량 생산 공정(접촉법)의 핵심 단계입니다.',
     realWorldEn: 'The central industrial step of the Contact Process for manufacturing sulfuric acid.',
-    buildMoleculeProducts: (count) => {
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        out.push({ formula: 'SO₃', baseFormula: 'SO3', nameKo: '삼산화황', nameEn: 'Sulfur Trioxide', pHContribution: -2.2, ...makeTrigonalPlanar4('S', 'O', 1.32, 2, 'covalent', '', '', 142) });
-      }
-      return out;
-    }
+    buildMoleculeProducts: () => [
+      { formula: 'SO₃', baseFormula: 'SO3', nameKo: '삼산화황', nameEn: 'Sulfur Trioxide', pHContribution: -2.2, ...makeTrigonalPlanar4('S', 'O', 1.32, 2, 'covalent', '', '', 142) },
+      { formula: 'SO₃', baseFormula: 'SO3', nameKo: '삼산화황', nameEn: 'Sulfur Trioxide', pHContribution: -2.2, ...makeTrigonalPlanar4('S', 'O', 1.32, 2, 'covalent', '', '', 142) }
+    ]
   },
   {
     id: 'zn_hcl',
@@ -226,9 +221,9 @@ export const REACTIONS: ReactionDef[] = [
     categoryKo: '금속-산 치환 반응',
     categoryEn: 'Single Displacement',
     equation: 'Zn(s) + 2HCl(aq) → ZnCl₂(aq) + H₂(g)↑',
-    requiresMolecules: { Zn: 1, HCl: 1 },
+    requiresMolecules: { Zn: 1, HCl: 2 },
     consumeMolecules: { Zn: 1, HCl: 2 },
-    minConsumeMolecules: { Zn: 1, HCl: 1 },
+    requiresAqueous: true,
     minTemp: 25,
     activationEa: 42,
     enthalpyNum: -153.9,
@@ -241,8 +236,8 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '직선형 ZnCl₂ + H₂ 기포',
     geometryEn: 'Linear ZnCl₂ + H₂ Bubbles',
     vfx: { type: 'bubbles', color1: '#e2e8f0', color2: '#38bdf8', flashColor: '#bae6fd', intensity: 1.0, shake: 3 },
-    explainKo: '이온화 경향이 수소보다 큰 아연(Zn)이 염산 속 H⁺에 전자 2개를 넘겨주며 Zn²⁺로 녹고, 수소 기체(H₂) 기포가 보글보글 솟아오릅니다.',
-    explainEn: 'Zinc is higher than hydrogen in the reactivity series, reducing H⁺ into rising H₂ gas bubbles while dissolving as ZnCl₂.',
+    explainKo: '이온화 경향이 수소보다 큰 아연(Zn)이 염산 수용액 속 2H⁺에 전자 2개를 넘겨주며 Zn²⁺로 녹고, 수소 기체(H₂) 기포가 보글보글 솟아오릅니다.',
+    explainEn: 'Zinc reduces 2H⁺ in aqueous hydrochloric acid into rising H₂ gas bubbles while dissolving as ZnCl₂.',
     realWorldKo: '실험실에서 순수한 수소 기체를 안전하게 포집할 때 가장 자주 쓰는 대표 반응입니다.',
     realWorldEn: 'Standard benchtop laboratory method for generating pure hydrogen gas.',
     buildMoleculeProducts: () => [
@@ -259,9 +254,9 @@ export const REACTIONS: ReactionDef[] = [
     categoryKo: '금속-산 치환 발열 반응',
     categoryEn: 'Single Displacement',
     equation: 'Mg(s) + 2HCl(aq) → MgCl₂(aq) + H₂(g)↑',
-    requiresMolecules: { Mg: 1, HCl: 1 },
+    requiresMolecules: { Mg: 1, HCl: 2 },
     consumeMolecules: { Mg: 1, HCl: 2 },
-    minConsumeMolecules: { Mg: 1, HCl: 1 },
+    requiresAqueous: true,
     minTemp: 25,
     activationEa: 28,
     enthalpyNum: -466.8,
@@ -274,8 +269,8 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: 'MgCl₂ + 고속 H₂ 기포',
     geometryEn: 'Linear MgCl₂ + H₂ Gas',
     vfx: { type: 'bubbles', color1: '#ffffff', color2: '#7dd3fc', flashColor: '#e0f2fe', intensity: 1.2, shake: 5 },
-    explainKo: '반응성이 큰 마그네슘이 염산과 만나 강한 발열(-466.8 kJ/mol)과 함께 폭발적인 수소 기포를 발생시키며 녹아듭니다.',
-    explainEn: 'Reactive magnesium vigorously reduces H⁺ in hydrochloric acid, releasing brisk heat and hydrogen bubbles.',
+    explainKo: '반응성이 큰 마그네슘이 염산 수용액과 만나 강한 발열(-466.8 kJ/mol)과 함께 폭발적인 수소 기포를 발생시키며 녹아듭니다.',
+    explainEn: 'Reactive magnesium vigorously reduces 2H⁺ in aqueous hydrochloric acid, releasing brisk heat and hydrogen bubbles.',
     realWorldKo: '반응 속도론 수업에서 표면적·농도·온도에 따른 기체 발생 속도를 측정할 때 표준으로 쓰입니다.',
     realWorldEn: 'Classic kinetics experiment for measuring reaction rate versus surface area, concentration, and temperature.',
     buildMoleculeProducts: () => [
@@ -294,11 +289,11 @@ export const REACTIONS: ReactionDef[] = [
     equation: 'Fe(s) + CuCl₂(aq) → FeCl₂(aq) + Cu(s)↓',
     requiresMolecules: { Fe: 1, CuCl2: 1 },
     consumeMolecules: { Fe: 1, CuCl2: 1 },
-    minConsumeMolecules: { Fe: 1, CuCl2: 1 },
+    requiresAqueous: true,
     minTemp: 25,
     activationEa: 35,
-    enthalpyNum: -152.0,
-    enthalpy: '-152.0 kJ/mol',
+    enthalpyNum: -153.9,
+    enthalpy: '-153.9 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -307,8 +302,8 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: 'FeCl₂ + 붉은 구리(Cu) 석출',
     geometryEn: 'FeCl₂ + Metallic Cu Precipitate',
     vfx: { type: 'precipitate', color1: '#d97706', color2: '#10b981', flashColor: '#f59e0b', intensity: 1.0, shake: 3, transferElectron: true },
-    explainKo: '반응성이 더 큰 철(Fe)이 구리 이온(Cu²⁺)에 전자 2개를 넘겨주어 철은 Fe²⁺로 녹고, 붉은 구리 금속(Cu)이 고체로 석출됩니다.',
-    explainEn: 'Iron oxidizes to Fe²⁺ and transfers two electrons to Cu²⁺, plating out reddish metallic copper.',
+    explainKo: '수용액에서 반응성이 더 큰 철(Fe)이 구리 이온(Cu²⁺)에 전자 2개를 넘겨주어 철은 Fe²⁺로 녹고, 붉은 구리 금속(Cu)이 고체로 석출됩니다.',
+    explainEn: 'In aqueous solution, iron oxidizes to Fe²⁺ and transfers two electrons to Cu²⁺, plating out reddish metallic copper.',
     realWorldKo: '금속의 반응성 서열(이온화 경향)을 눈으로 확인하는 대표 산화·환원 실험입니다.',
     realWorldEn: 'Visual proof of the electrochemical activity series (Fe > Cu).',
     buildMoleculeProducts: () => [
@@ -409,16 +404,15 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '육방 판상 황금 결정 (PbI₂↓)',
     geometryEn: 'Hexagonal Golden Platelets',
     vfx: { type: 'precipitate', color1: '#facc15', color2: '#fef08a', flashColor: '#eab308', intensity: 1.4, shake: 4 },
-    explainKo: '수용액에서 납 이온(Pb²⁺)과 아이오딘화 이온(I⁻)이 만나면 용해도가 극히 낮은 반짝이는 황금색 육각 판상 결정(PbI₂↓)이 눈처럼 바닥으로 가라앉습니다!',
-    explainEn: 'Pb²⁺ and I⁻ instantly precipitate in water as shimmering hexagonal golden platelets of lead(II) iodide.',
+    explainKo: '수용액 이온 상태(예: Pb(NO₃)₂ + 2KI)에서 납 이온(Pb²⁺)과 아이오딘화 이온(2I⁻)이 만나면 용해도가 극히 낮은 반짝이는 황금색 육각 판상 결정(PbI₂↓)이 눈처럼 바닥으로 가라앉습니다!',
+    explainEn: 'Modeling dissolved aqueous ions (e.g., Pb(NO₃)₂ + 2KI), Pb²⁺ and 2I⁻ precipitate instantly as shimmering hexagonal golden platelets of lead(II) iodide.',
     realWorldKo: '화학에서 가장 아름다운 시연 실험 중 하나인 "황금비(Golden Rain)" 반응이며, 고에너지 X선·감마선 검출기 소재로도 연구됩니다.',
     realWorldEn: 'Famous "Golden Rain" demonstration and used in high-energy X-ray/gamma-ray crystal detectors.',
     buildProducts: (counts) => {
-      if (counts.Pb < 1 || counts.I < 1) return null;
-      const uI = Math.min(2, counts.I);
+      if (counts.Pb < 1 || counts.I < 2) return null;
       return {
         products: [{ formula: 'PbI₂↓', baseFormula: 'PbI2', nameKo: '아이오딘화납 (황금비 앙금)', nameEn: 'Lead(II) Iodide (Golden Rain)', isPrecipitate: true, precipitateColor: '#facc15', pHContribution: 0, ...makeLinear3('Pb', 'I', 1, 1.42, 'ionic', '²⁺', '−', 281) }],
-        used: { Pb: 1, I: uI }
+        used: { Pb: 1, I: 2 }
       };
     }
   },
@@ -445,8 +439,8 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '순백색 AgCl↓ 침전 결정',
     geometryEn: 'White AgCl↓ Precipitate',
     vfx: { type: 'precipitate', color1: '#ffffff', color2: '#cbd5e1', flashColor: '#f8fafc', intensity: 1.1, shake: 3 },
-    explainKo: '수용액에서 은 이온(Ag⁺)과 염화 이온(Cl⁻)이 만나는 순간 물에 거의 녹지 않는 순백색 치즈 모양의 염화은(AgCl↓) 앙금이 즉시 침전됩니다.',
-    explainEn: 'Ag⁺ and Cl⁻ immediately lock into insoluble pure-white AgCl↓ precipitate.',
+    explainKo: '수용액 이온 상태(예: AgNO₃ + NaCl)에서 은 이온(Ag⁺)과 염화 이온(Cl⁻)이 만나는 순간 물에 거의 녹지 않는 순백색 염화은(AgCl↓) 앙금이 즉시 침전됩니다.',
+    explainEn: 'Modeling dissolved aqueous ions (e.g., AgNO₃ + NaCl), Ag⁺ and Cl⁻ immediately lock into insoluble pure-white AgCl↓ precipitate.',
     realWorldKo: '수돗물이나 미지 용액 속에 염화 이온(Cl⁻)이 들어 있는지 검출하는 대표 정성 분석법입니다.',
     realWorldEn: 'Standard analytical chemistry test for detecting dissolved chloride ions in water.',
     buildProducts: (counts) => {
@@ -481,8 +475,8 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '노란색 육방 결정 (AgI↓)',
     geometryEn: 'Yellow Hexagonal AgI↓',
     vfx: { type: 'precipitate', color1: '#fde047', color2: '#eab308', flashColor: '#fde047', intensity: 1.1, shake: 3 },
-    explainKo: '은 이온과 아이오딘 이온이 결합해 짙은 노란색 앙금(AgI↓)을 형성합니다. 얼음 결정과 격자 구조가 매우 비슷합니다.',
-    explainEn: 'Ag⁺ and I⁻ precipitate as bright yellow AgI↓, whose crystal spacing closely mimics ice.',
+    explainKo: '수용액 이온 상태(예: AgNO₃ + KI)에서 은 이온과 아이오딘 이온이 결합해 짙은 노란색 앙금(AgI↓)을 형성합니다. 얼음 결정과 격자 구조가 매우 비슷합니다.',
+    explainEn: 'Modeling dissolved ions (e.g., AgNO₃ + KI), Ag⁺ and I⁻ precipitate as bright yellow AgI↓, whose crystal spacing closely mimics ice.',
     realWorldKo: '결정 구조가 얼음과 닮아 구름 속에 뿌리면 빙정 핵 역할을 하는 "인공강우"의 핵심 물질입니다.',
     realWorldEn: 'Because its lattice mimics ice crystals, AgI is seeded into clouds to induce artificial rain.',
     buildProducts: (counts) => {
@@ -506,8 +500,8 @@ export const REACTIONS: ReactionDef[] = [
     requiresAqueous: true,
     minTemp: 25,
     activationEa: 8,
-    enthalpyNum: -404.0,
-    enthalpy: '-404.0 kJ/mol',
+    enthalpyNum: -405.0,
+    enthalpy: '-405.0 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -520,13 +514,22 @@ export const REACTIONS: ReactionDef[] = [
     explainEn: 'With the lowest electronegativity (0.79), cesium detonates on contact with water in a blue-violet shockwave, forming superbase CsOH.',
     realWorldKo: '세슘은 유리 비커마저 산산조각 낼 만큼 반응이 빨라 특수 불활성 아르곤 앰플에 밀봉 보관합니다.',
     realWorldEn: 'Reacts so violently it shatters glass beakers; stored exclusively in argon-sealed ampoules.',
-    buildProducts: () => ({
-      products: [
-        { formula: 'CsOH', baseFormula: 'CsOH', nameKo: '수산화세슘 (초강염기)', nameEn: 'Cesium Hydroxide', pHContribution: 4.5, ...makeAlkaliHydroxide('Cs') },
-        { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
-      ],
-      used: { Cs: 1 }
-    })
+    buildProducts: (counts) => {
+      if (counts.Cs >= 2) {
+        return {
+          products: [
+            { formula: 'CsOH', baseFormula: 'CsOH', nameKo: '수산화세슘 (초강염기)', nameEn: 'Cesium Hydroxide', pHContribution: 4.5, ...makeAlkaliHydroxide('Cs') },
+            { formula: 'CsOH', baseFormula: 'CsOH', nameKo: '수산화세슘 (초강염기)', nameEn: 'Cesium Hydroxide', pHContribution: 4.5, ...makeAlkaliHydroxide('Cs') },
+            { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
+          ],
+          used: { Cs: 2 }
+        };
+      }
+      return {
+        products: [{ formula: 'CsOH', baseFormula: 'CsOH', nameKo: '수산화세슘 (초강염기)', nameEn: 'Cesium Hydroxide', pHContribution: 4.5, ...makeAlkaliHydroxide('Cs') }],
+        used: { Cs: 1 }
+      };
+    }
   },
   {
     id: 'k_h2o',
@@ -541,8 +544,8 @@ export const REACTIONS: ReactionDef[] = [
     requiresAqueous: true,
     minTemp: 25,
     activationEa: 14,
-    enthalpyNum: -392.0,
-    enthalpy: '-392.0 kJ/mol',
+    enthalpyNum: -393.2,
+    enthalpy: '-393.2 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -555,13 +558,22 @@ export const REACTIONS: ReactionDef[] = [
     explainEn: 'Potassium ignites liberated H₂ immediately with a lilac flame and turns the water strongly alkaline (KOH).',
     realWorldKo: '페놀프탈레인 지시약을 켜고 칼륨을 넣으면 용액이 순식간에 선명한 붉은-자홍색으로 변합니다!',
     realWorldEn: 'Enable Phenolphthalein indicator to see the water snap bright magenta as OH⁻ floods in.',
-    buildProducts: () => ({
-      products: [
-        { formula: 'KOH', baseFormula: 'KOH', nameKo: '수산화칼륨 (강염기)', nameEn: 'Potassium Hydroxide', pHContribution: 3.8, ...makeAlkaliHydroxide('K') },
-        { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
-      ],
-      used: { K: 1 }
-    })
+    buildProducts: (counts) => {
+      if (counts.K >= 2) {
+        return {
+          products: [
+            { formula: 'KOH', baseFormula: 'KOH', nameKo: '수산화칼륨 (강염기)', nameEn: 'Potassium Hydroxide', pHContribution: 3.8, ...makeAlkaliHydroxide('K') },
+            { formula: 'KOH', baseFormula: 'KOH', nameKo: '수산화칼륨 (강염기)', nameEn: 'Potassium Hydroxide', pHContribution: 3.8, ...makeAlkaliHydroxide('K') },
+            { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
+          ],
+          used: { K: 2 }
+        };
+      }
+      return {
+        products: [{ formula: 'KOH', baseFormula: 'KOH', nameKo: '수산화칼륨 (강염기)', nameEn: 'Potassium Hydroxide', pHContribution: 3.8, ...makeAlkaliHydroxide('K') }],
+        used: { K: 1 }
+      };
+    }
   },
   {
     id: 'na_h2o',
@@ -576,8 +588,8 @@ export const REACTIONS: ReactionDef[] = [
     requiresAqueous: true,
     minTemp: 25,
     activationEa: 20,
-    enthalpyNum: -368.0,
-    enthalpy: '-368.0 kJ/mol',
+    enthalpyNum: -366.8,
+    enthalpy: '-366.8 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -592,13 +604,22 @@ export const REACTIONS: ReactionDef[] = [
     realWorldEn: 'Add HCl next to trigger an immediate acid-base neutralization back to NaCl + H₂O!',
     nextStepKo: '여기에 H와 Cl을 넣어 HCl을 만들면 NaOH와 만나 산·염기 완벽 중화 반응이 일어납니다!',
     nextStepEn: 'Synthesize HCl (H + Cl + Spark) next to trigger instant neutralization with NaOH!',
-    buildProducts: () => ({
-      products: [
-        { formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨 (강염기)', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') },
-        { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
-      ],
-      used: { Na: 1 }
-    })
+    buildProducts: (counts) => {
+      if (counts.Na >= 2) {
+        return {
+          products: [
+            { formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨 (강염기)', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') },
+            { formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨 (강염기)', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') },
+            { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
+          ],
+          used: { Na: 2 }
+        };
+      }
+      return {
+        products: [{ formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨 (강염기)', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') }],
+        used: { Na: 1 }
+      };
+    }
   },
   {
     id: 'na_h2o_mol',
@@ -609,13 +630,12 @@ export const REACTIONS: ReactionDef[] = [
     categoryKo: '알칼리 금속 수화 폭발',
     categoryEn: 'Alkali-Water Reaction',
     equation: '2Na(s) + 2H₂O(l) → 2NaOH(aq) + H₂(g)↑',
-    requiresMolecules: { Na: 1, H2O: 1 },
+    requiresMolecules: { Na: 2, H2O: 2 },
     consumeMolecules: { Na: 2, H2O: 2 },
-    minConsumeMolecules: { Na: 1, H2O: 1 },
     minTemp: 25,
     activationEa: 20,
-    enthalpyNum: -368.0,
-    enthalpy: '-368.0 kJ/mol',
+    enthalpyNum: -366.8,
+    enthalpy: '-366.8 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -624,18 +644,15 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: 'Na⁺[OH]⁻ + H₂ 기체',
     geometryEn: 'NaOH + H₂',
     vfx: { type: 'explosion', color1: '#fbbf24', color2: '#fef08a', flashColor: '#f59e0b', intensity: 1.5, shake: 12 },
-    explainKo: '반응실 안의 물 분자(H₂O)에 나트륨이 전자를 넘겨주며 폭발적인 노란 불꽃과 함께 NaOH와 수소 기체를 생성합니다.',
-    explainEn: 'Sodium reacts directly with H₂O molecules in the chamber, exploding into NaOH and H₂.',
+    explainKo: '반응실 안의 물 분자 2개(2H₂O)에 나트륨 2개가 전자를 넘겨주며 폭발적인 노란 불꽃과 함께 2NaOH와 수소 기체(H₂)를 생성합니다.',
+    explainEn: 'Two sodium atoms react directly with two H₂O molecules in the chamber, exploding into 2NaOH and H₂.',
     realWorldKo: '알칼리 금속은 공기 중 습기만으로도 빠르게 산화·발화하기 때문에 석유 속에 보관합니다.',
     realWorldEn: 'Alkali metals are stored under mineral oil to block moisture.',
-    buildMoleculeProducts: (count) => {
-      const out = [];
-      for (let i = 0; i < count; i++) {
-        out.push({ formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') });
-      }
-      out.push({ formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) });
-      return out;
-    }
+    buildMoleculeProducts: () => [
+      { formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') },
+      { formula: 'NaOH', baseFormula: 'NaOH', nameKo: '수산화나트륨', nameEn: 'Sodium Hydroxide', pHContribution: 3.5, ...makeAlkaliHydroxide('Na') },
+      { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
+    ]
   },
   {
     id: 'li_h2o',
@@ -650,8 +667,8 @@ export const REACTIONS: ReactionDef[] = [
     requiresAqueous: true,
     minTemp: 25,
     activationEa: 26,
-    enthalpyNum: -444.0,
-    enthalpy: '-444.0 kJ/mol',
+    enthalpyNum: -445.2,
+    enthalpy: '-445.2 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -664,13 +681,22 @@ export const REACTIONS: ReactionDef[] = [
     explainEn: 'Lithium skitters across water with crimson sparks, releasing H₂ gas and alkaline LiOH.',
     realWorldKo: '수산화리튬(LiOH)은 우주왕복선과 아폴로 13호에서 우주비행사가 내뿜은 이산화탄소를 제거하는 필수 흡수제입니다.',
     realWorldEn: 'LiOH canisters scrub exhaled CO₂ aboard spacecraft, famously saving the Apollo 13 crew.',
-    buildProducts: () => ({
-      products: [
-        { formula: 'LiOH', baseFormula: 'LiOH', nameKo: '수산화리튬', nameEn: 'Lithium Hydroxide', pHContribution: 3.2, ...makeAlkaliHydroxide('Li') },
-        { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
-      ],
-      used: { Li: 1 }
-    })
+    buildProducts: (counts) => {
+      if (counts.Li >= 2) {
+        return {
+          products: [
+            { formula: 'LiOH', baseFormula: 'LiOH', nameKo: '수산화리튬', nameEn: 'Lithium Hydroxide', pHContribution: 3.2, ...makeAlkaliHydroxide('Li') },
+            { formula: 'LiOH', baseFormula: 'LiOH', nameKo: '수산화리튬', nameEn: 'Lithium Hydroxide', pHContribution: 3.2, ...makeAlkaliHydroxide('Li') },
+            { formula: 'H₂', baseFormula: 'H2', nameKo: '수소 기체', nameEn: 'Hydrogen Gas', isRawElement: true, rawEl: 'H', pHContribution: 0, ...makeDiatomic('H', 'H', 1, 'covalent', '', '', 0.95, 74) }
+          ],
+          used: { Li: 2 }
+        };
+      }
+      return {
+        products: [{ formula: 'LiOH', baseFormula: 'LiOH', nameKo: '수산화리튬', nameEn: 'Lithium Hydroxide', pHContribution: 3.2, ...makeAlkaliHydroxide('Li') }],
+        used: { Li: 1 }
+      };
+    }
   },
 
   /* =========================================================================
@@ -726,8 +752,8 @@ export const REACTIONS: ReactionDef[] = [
     minTemp: 570,
     activationEa: 210,
     catalyzedEa: 65,
-    enthalpyNum: -571.6,
-    enthalpy: '-571.6 kJ/mol',
+    enthalpyNum: -483.6,
+    enthalpy: '-483.6 kJ/mol',
     exo: true,
     needsSpark: true,
     needsCatalyst: false,
@@ -736,12 +762,12 @@ export const REACTIONS: ReactionDef[] = [
     geometryKo: '굽은형 (결합각 104.5°)',
     geometryEn: 'Bent (104.5°)',
     vfx: { type: 'explosion', color1: '#fb923c', color2: '#bae6fd', flashColor: '#38bdf8', intensity: 1.7, shake: 14 },
-    explainKo: '점화 스파크가 활성화 에너지를 넘기면 H-H, O=O 결합이 끊어지고 훨씬 안정한 O-H 결합이 형성되며, 엄청난 폭발 에너지와 함께 104.5° 굽은형 물 분자가 탄생합니다.',
-    explainEn: 'Ignition breaks H–H and O=O bonds to form strong polar O–H bonds, releasing 571.6 kJ/mol in a dramatic shockwave.',
+    explainKo: '점화 스파크가 활성화 에너지를 넘기면 H-H, O=O 결합이 끊어지고 안정한 O-H 결합이 형성되며, 수증기 기준 -483.6 kJ/mol의 폭발 에너지와 함께 104.5° 굽은형 물 분자가 탄생합니다.',
+    explainEn: 'Ignition breaks H–H and O=O bonds to form strong polar O–H bonds, releasing 483.6 kJ/mol (gaseous H₂O) in a dramatic shockwave.',
     realWorldKo: '액체수소 로켓 엔진과 수소 연료전지 자동차의 청정 에너지 반응입니다.',
     realWorldEn: 'Drives liquid-hydrogen rocket engines and zero-emission fuel-cell vehicles.',
-    nextStepKo: '물이 생성된 뒤 Na를 넣으면 알칼리 금속 폭발 반응이 이어집니다!',
-    nextStepEn: 'Drop Na into the newly formed H₂O to chain into an alkali metal explosion!',
+    nextStepKo: '물이 생성된 뒤 Na를 2개 넣으면 알칼리 금속 폭발 반응(2Na + 2H₂O → 2NaOH + H₂)이 이어집니다!',
+    nextStepEn: 'Drop 2× Na into the newly formed 2H₂O to chain into an alkali metal explosion!',
     buildProducts: (counts) => {
       const n = Math.min(Math.floor(counts.H / 2), counts.O);
       if (n <= 0) return null;
@@ -783,7 +809,20 @@ export const REACTIONS: ReactionDef[] = [
         return { products: [{ formula: 'XeF₄', baseFormula: 'XeF4', nameKo: '사플루오린화제논', nameEn: 'Xenon Tetrafluoride', pHContribution: 0, ...makeSquarePlanar5('Xe', 'F', 1.38, 195) }], used: { Xe: 1, F: 4 } };
       }
       if (counts.F >= 2) {
-        return { products: [{ formula: 'XeF₂', baseFormula: 'XeF2', nameKo: '이플루오린화제논', nameEn: 'Xenon Difluoride', pHContribution: 0, ...makeLinear3('Xe', 'F', 1, 1.36, 'covalent', '', '', 200) }], used: { Xe: 1, F: 2 } };
+        return {
+          overrideId: 'xe_f2',
+          overrideTitleKo: '비활성 기체 화합물 합성 (이플루오린화제논 XeF₂)',
+          overrideTitleEn: 'Noble Gas Compound Synthesis (XeF₂)',
+          overrideEquation: 'Xe(g) + F₂(g) → XeF₂(s)',
+          overrideEnthalpy: '-162.8 kJ/mol',
+          overrideEnthalpyNum: -162.8,
+          overrideGeometryKo: '직선형 (180°, AX₂E₃)',
+          overrideGeometryEn: 'Linear (180°, AX₂E₃)',
+          overrideExplainKo: 'F₂가 1분자일 때 제논은 3개의 적도 비공유 전자쌍과 2개의 축 플루오린 결합을 이루어 직선형(180°) XeF₂를 형성합니다.',
+          overrideExplainEn: 'With one F₂ molecule, xenon forms linear 180° XeF₂ (3 equatorial lone pairs, 2 axial F atoms).',
+          products: [{ formula: 'XeF₂', baseFormula: 'XeF2', nameKo: '이플루오린화제논', nameEn: 'Xenon Difluoride', pHContribution: 0, ...makeLinear3('Xe', 'F', 1, 1.36, 'covalent', '', '', 200) }],
+          used: { Xe: 1, F: 2 }
+        };
       }
       return null;
     }
@@ -1013,6 +1052,16 @@ export const REACTIONS: ReactionDef[] = [
         return { products: out, used: { C: n, O: n * 2 } };
       }
       return {
+        overrideId: 'c_o_incomplete',
+        overrideTitleKo: '탄소의 불완전 연소 (일산화탄소 CO)',
+        overrideTitleEn: 'Incomplete Carbon Combustion (CO)',
+        overrideEquation: '2C(s) + O₂(g) → 2CO(g)',
+        overrideEnthalpy: '-221.0 kJ/mol',
+        overrideEnthalpyNum: -221.0,
+        overrideGeometryKo: '이원자 삼중결합 (C≡O)',
+        overrideGeometryEn: 'Diatomic Triple Bond (C≡O)',
+        overrideExplainKo: '산소가 부족한 조건에서는 탄소가 완전히 산화되지 못해 유독한 삼중결합 일산화탄소(CO)가 생성됩니다.',
+        overrideExplainEn: 'Under oxygen-limited conditions, carbon undergoes incomplete combustion into toxic triple-bonded carbon monoxide (CO).',
         products: [{ formula: 'CO', baseFormula: 'CO', nameKo: '일산화탄소 (불완전 연소)', nameEn: 'Carbon Monoxide', pHContribution: 0, ...makeDiatomic('C', 'O', 3, 'covalent', '', '', 1.18, 113) }],
         used: { C: 1, O: 1 }
       };
@@ -1031,8 +1080,8 @@ export const REACTIONS: ReactionDef[] = [
     minTemp: 400,
     activationEa: 335,
     catalyzedEa: 85,
-    enthalpyNum: -92.4,
-    enthalpy: '-92.4 kJ/mol',
+    enthalpyNum: -91.8,
+    enthalpy: '-91.8 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: true,
@@ -1092,9 +1141,16 @@ export const REACTIONS: ReactionDef[] = [
       if (counts.C >= 2 && counts.H >= 2) {
         return {
           overrideId: 'c_h_acetylene',
-          overrideTitleKo: '아세틸렌 합성 (C≡C 삼중결합)',
-          overrideTitleEn: 'Acetylene Synthesis (C₂H₂)',
+          overrideTitleKo: '아세틸렌 합성 (C≡C 삼중결합 · 흡열)',
+          overrideTitleEn: 'Acetylene Synthesis (Endothermic C₂H₂)',
           overrideEquation: '2C(s) + H₂(g) → C₂H₂(g)',
+          overrideEnthalpy: '+226.7 kJ/mol',
+          overrideEnthalpyNum: 226.7,
+          overrideExo: false,
+          overrideGeometryKo: '직선형 삼중결합 (H–C≡C–H, 180°)',
+          overrideGeometryEn: 'Linear Triple Bond (H–C≡C–H, 180°)',
+          overrideExplainKo: '탄소 2개가 sp 혼성 삼중결합(C≡C)을 이루는 아세틸렌(C₂H₂) 합성은 +226.7 kJ/mol의 열을 흡수하는 강한 흡열 반응(고온 전기 아크 공정)입니다.',
+          overrideExplainEn: 'Direct synthesis of linear triple-bonded acetylene (C₂H₂) is strongly endothermic (+226.7 kJ/mol), requiring intense arc-furnace energy.',
           products: [{ formula: 'C₂H₂', baseFormula: 'C2H2', nameKo: '아세틸렌', nameEn: 'Acetylene', pHContribution: 0, ...makeAcetylene() }],
           used: { C: 2, H: 2 }
         };
@@ -1169,7 +1225,20 @@ export const REACTIONS: ReactionDef[] = [
       if (n > 0) {
         return { products: [{ formula: 'Fe₂O₃', baseFormula: 'Fe2O3', nameKo: '산화철(III)', nameEn: 'Iron(III) Oxide', pHContribution: 0, ...makeSesquioxide('Fe', 'O', '³⁺', '²⁻', 194) }], used: { Fe: 2, O: 3 } };
       }
-      return { products: [{ formula: 'FeO', baseFormula: 'FeO', nameKo: '산화철(II)', nameEn: 'Iron(II) Oxide', pHContribution: 0, ...makeDiatomic('Fe', 'O', 1, 'ionic', '²⁺', '²⁻', 1.32, 215) }], used: { Fe: 1, O: 1 } };
+      return {
+        overrideId: 'fe_o_wustite',
+        overrideTitleKo: '철의 부분 산화 (산화철(II) FeO)',
+        overrideTitleEn: 'Partial Iron Oxidation (FeO)',
+        overrideEquation: '2Fe(s) + O₂(g) → 2FeO(s)',
+        overrideEnthalpy: '-544.0 kJ/mol',
+        overrideEnthalpyNum: -544.0,
+        overrideGeometryKo: 'Fe²⁺O²⁻ 이온쌍',
+        overrideGeometryEn: 'Fe²⁺O²⁻ Ionic Pair',
+        overrideExplainKo: '산소가 제한된 조건에서 철이 +2가로 산화되어 검은색 산화철(II)(뷔스타이트, FeO)을 형성합니다.',
+        overrideExplainEn: 'Under limited oxygen, iron oxidizes to the +2 state forming black iron(II) oxide (wüstite, FeO).',
+        products: [{ formula: 'FeO', baseFormula: 'FeO', nameKo: '산화철(II)', nameEn: 'Iron(II) Oxide', pHContribution: 0, ...makeDiatomic('Fe', 'O', 1, 'ionic', '²⁺', '²⁻', 1.32, 215) }],
+        used: { Fe: 1, O: 1 }
+      };
     }
   },
   {
@@ -1230,8 +1299,8 @@ export const REACTIONS: ReactionDef[] = [
     vfx: { type: 'flame', color1: '#06b6d4', color2: '#34d399', flashColor: '#06b6d4', intensity: 1.5, shake: 6 },
     explainKo: '구리가 염소와 결합해 선명한 청록색 불꽃을 내뿜으며 염화구리(II)를 만듭니다.',
     explainEn: 'Copper combines with chlorine in an intense blue-green flame to yield CuCl₂.',
-    realWorldKo: '생성된 CuCl₂에 철(Fe)을 넣으면 철이 구리를 밀어내는 금속 치환 반응이 일어납니다!',
-    realWorldEn: 'Drop Fe into CuCl₂ next to observe iron displacing metallic copper!',
+    realWorldKo: '생성된 CuCl₂를 수용액 모드로 바꾼 뒤 철(Fe)을 넣으면 철이 구리를 밀어내는 금속 치환 반응이 일어납니다!',
+    realWorldEn: 'Switch to Aqueous mode and drop Fe into CuCl₂ to observe iron displacing metallic copper!',
     buildProducts: (counts) => {
       if (counts.Cl < 2) return null;
       return { products: [{ formula: 'CuCl₂', baseFormula: 'CuCl2', nameKo: '염화구리(II)', nameEn: 'Copper(II) Chloride', pHContribution: 0, ...makeLinear3('Cu', 'Cl', 1, 1.32, 'ionic', '²⁺', '−', 226) }], used: { Cu: 1, Cl: 2 } };
@@ -1256,8 +1325,8 @@ export const REACTIONS: ReactionDef[] = [
     needsCatalyst: false,
     bondTypeKo: '고굴절 이온성 공유결합',
     bondTypeEn: 'Ionic-Covalent Oxide',
-    geometryKo: 'TiO₂ 이산화타이타늄',
-    geometryEn: 'Linear TiO₂ Unit',
+    geometryKo: 'TiO₂ 단위체 (고체는 6배위 루틸 격자)',
+    geometryEn: 'TiO₂ Unit (Bulk Rutile Lattice)',
     vfx: { type: 'sparkler', color1: '#ffffff', color2: '#bae6fd', flashColor: '#f8fafc', intensity: 1.8, shake: 9 },
     explainKo: '타이타늄이 고온에서 산소와 만나 눈부신 은백색 스파크를 뿜으며 초백색 광촉매 이산화타이타늄(TiO₂)이 됩니다.',
     explainEn: 'Titanium ignites into dazzling silver-white sparks, yielding bright white titanium dioxide.',
@@ -1272,11 +1341,11 @@ export const REACTIONS: ReactionDef[] = [
     id: 'p_o',
     priority: 81,
     domain: 'gas',
-    titleKo: '인의 자연 발화 · 백색 연기 (P₄O₁₀)',
-    titleEn: 'Phosphorus Ignition & White Smoke (P₄O₁₀)',
+    titleKo: '백린의 자연 발화 · 백색 연기 (P₄O₁₀)',
+    titleEn: 'White Phosphorus Ignition & Smoke (P₄O₁₀)',
     categoryKo: '강력 발열 산화',
     categoryEn: 'Rapid Exothermic Oxidation',
-    equation: '4P(s) + 5O₂(g) → P₄O₁₀(s)',
+    equation: 'P₄(s) + 5O₂(g) → P₄O₁₀(s)',
     elements: ['P', 'O'],
     minTemp: 25,
     activationEa: 35,
@@ -1285,21 +1354,36 @@ export const REACTIONS: ReactionDef[] = [
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
-    bondTypeKo: '케이지형 공유결합',
-    bondTypeEn: 'Cage Covalent',
-    geometryKo: '정사면체 바구니형 (P₄O₁₀)',
-    geometryEn: 'Adamantane P₄O₁₀ Cage',
+    bondTypeKo: '케이지형 공유결합 (P-O-P + P=O)',
+    bondTypeEn: 'Adamantane Cage Covalent',
+    geometryKo: '아다만탄 케이지형 14원자 (P₄O₁₀)',
+    geometryEn: '14-Atom Adamantane Cage (P₄O₁₀)',
     vfx: { type: 'smoke', color1: '#fef08a', color2: '#f8fafc', flashColor: '#fde047', intensity: 1.7, shake: 9 },
-    explainKo: '인이 산소와 즉시 격렬하게 산화하며 눈부신 불꽃과 짙은 흰색 오산화이인 연기를 대량 생성합니다.',
-    explainEn: 'Phosphorus ignites intensely in oxygen to create dense white clouds of cage-structured P₄O₁₀.',
+    explainKo: '백린(P₄)이 산소(5O₂)와 즉각 격렬하게 산화하며 6개의 다리 산소와 4개의 말단 P=O 이중결합을 가진 14원자 케이지 구조 오산화이인(P₄O₁₀) 백색 연기를 생성합니다.',
+    explainEn: 'White phosphorus (P₄) ignites spontaneously in 5O₂ to form the 14-atom adamantane cage P₄O₁₀ (6 bridging P–O–P + 4 terminal P=O bonds).',
     realWorldKo: '성냥과 연막탄의 원리이며, 강력한 건조제로도 쓰입니다.',
     realWorldEn: 'Basis of safety matches, smoke screens, and ultra-strong laboratory desiccants.',
     buildProducts: (counts) => {
-      if (counts.P >= 4 && counts.O >= 6) {
-        return { products: [{ formula: 'P₄O₁₀', baseFormula: 'P4O10', nameKo: '오산화이인', nameEn: 'Phosphorus Pentoxide', pHContribution: -2.0, ...makeP4O10() }], used: { P: 4, O: Math.min(10, counts.O) } };
+      if (counts.P >= 4 && counts.O >= 10) {
+        return { products: [{ formula: 'P₄O₁₀', baseFormula: 'P4O10', nameKo: '오산화이인 (십산화사인)', nameEn: 'Phosphorus Pentoxide (P₄O₁₀)', pHContribution: -2.0, ...makeP4O10() }], used: { P: 4, O: 10 } };
       }
-      if (counts.O < 2) return null;
-      return { products: [{ formula: 'P₂O₅', baseFormula: 'P2O5', nameKo: '오산화이인 단위체', nameEn: 'P₂O₅ Unit', pHContribution: -1.6, ...makeSesquioxide('P', 'O', '', '', 160) }], used: { P: Math.min(2, counts.P), O: Math.min(3, counts.O) } };
+      if (counts.P >= 4 && counts.O >= 6) {
+        return {
+          overrideId: 'p_o_trioxide',
+          overrideTitleKo: '인의 제한 산화 (육산화사인 P₄O₆)',
+          overrideTitleEn: 'Limited Phosphorus Oxidation (P₄O₆)',
+          overrideEquation: 'P₄(s) + 3O₂(g) → P₄O₆(s)',
+          overrideEnthalpy: '-1640.1 kJ/mol',
+          overrideEnthalpyNum: -1640.1,
+          overrideGeometryKo: '아다만탄 케이지형 10원자 (P₄O₆)',
+          overrideGeometryEn: '10-Atom Adamantane Cage (P₄O₆)',
+          overrideExplainKo: '산소가 제한된 조건(3O₂)에서는 말단 P=O 결합 없이 6개의 다리 산소만 연결된 P₄O₆(삼산화이인 이합체)가 형성됩니다.',
+          overrideExplainEn: 'With limited oxygen (3O₂), phosphorus forms the 10-atom P₄O₆ cage with 6 bridging oxygens and no terminal P=O bonds.',
+          products: [{ formula: 'P₄O₆', baseFormula: 'P4O6', nameKo: '육산화사인 (삼산화이인)', nameEn: 'Phosphorus Trioxide (P₄O₆)', pHContribution: -1.5, ...makeP4O6() }],
+          used: { P: 4, O: 6 }
+        };
+      }
+      return null;
     }
   },
   {
@@ -1431,8 +1515,39 @@ export const REACTIONS: ReactionDef[] = [
     realWorldEn: 'Five times denser than air; used in high-voltage switchgear insulation.',
     buildProducts: (counts) => {
       if (counts.F >= 6) return { products: [{ formula: 'SF₆', baseFormula: 'SF6', nameKo: '육플루오린화황', nameEn: 'Sulfur Hexafluoride', pHContribution: 0, ...makeOctahedral7('S', 'F', 1.36, 156) }], used: { S: 1, F: 6 } };
-      if (counts.F >= 4) return { products: [{ formula: 'SF₄', baseFormula: 'SF4', nameKo: '사플루오린화황', nameEn: 'Sulfur Tetrafluoride', pHContribution: 0, ...makeTetrahedral5('S', 'F', 1.32, 160) }], used: { S: 1, F: 4 } };
-      return { products: [{ formula: 'SF₂', baseFormula: 'SF2', nameKo: '이플루오린화황', nameEn: 'Sulfur Difluoride', pHContribution: 0, ...makeBent3('S', 'F', 98, 1, 1.24, 'covalent', '', '', 159) }], used: { S: 1, F: 2 } };
+      if (counts.F >= 4) {
+        return {
+          overrideId: 's_f4',
+          overrideTitleKo: '사플루오린화황 합성 (시소형 SF₄)',
+          overrideTitleEn: 'Sulfur Tetrafluoride (Seesaw SF₄)',
+          overrideEquation: 'S(s) + 2F₂(g) → SF₄(g)',
+          overrideEnthalpy: '-763.2 kJ/mol',
+          overrideEnthalpyNum: -763.2,
+          overrideGeometryKo: '시소형 (축 173° · 적도 101.6°, 극성)',
+          overrideGeometryEn: 'Seesaw (173° axial / 101.6° eq., Polar)',
+          overrideExplainKo: '황의 비공유 전자쌍 1개(AX₄E)가 플루오린 결합쌍을 밀어내어 비대칭 극성 시소형(Seesaw, C₂ᵥ) SF₄ 분자가 형성됩니다.',
+          overrideExplainEn: 'One lone pair on sulfur (AX₄E) pushes the four S–F bonds into a polar C₂ᵥ seesaw geometry.',
+          products: [{ formula: 'SF₄', baseFormula: 'SF4', nameKo: '사플루오린화황', nameEn: 'Sulfur Tetrafluoride', pHContribution: 0, ...makeSeesaw5('S', 'F', 1.34, 160) }],
+          used: { S: 1, F: 4 }
+        };
+      }
+      if (counts.F >= 2) {
+        return {
+          overrideId: 's_f2',
+          overrideTitleKo: '이플루오린화황 합성 (굽은형 SF₂)',
+          overrideTitleEn: 'Sulfur Difluoride (Bent SF₂)',
+          overrideEquation: 'S(s) + F₂(g) → SF₂(g)',
+          overrideEnthalpy: '-296.6 kJ/mol',
+          overrideEnthalpyNum: -296.6,
+          overrideGeometryKo: '굽은형 (결합각 98°, 극성)',
+          overrideGeometryEn: 'Bent (98°, Polar)',
+          overrideExplainKo: '황의 비공유 전자쌍 2개 때문에 플루오린과 98° 굽은형 극성 분자 SF₂를 이룹니다.',
+          overrideExplainEn: 'Two lone pairs on sulfur compress the F–S–F bond angle to a polar 98° bent shape.',
+          products: [{ formula: 'SF₂', baseFormula: 'SF2', nameKo: '이플루오린화황', nameEn: 'Sulfur Difluoride', pHContribution: 0, ...makeBent3('S', 'F', 98, 1, 1.24, 'covalent', '', '', 159) }],
+          used: { S: 1, F: 2 }
+        };
+      }
+      return null;
     }
   },
   {
@@ -1461,10 +1576,13 @@ export const REACTIONS: ReactionDef[] = [
     explainEn: 'Releases massive heat (-3,351 kJ/mol) and brilliant white sparks while forming sapphire-hard Al₂O₃.',
     realWorldKo: '고체 로켓 추진제와 테르밋 용접의 에너지원이며, 결정화되면 루비와 사파이어 보석이 됩니다.',
     realWorldEn: 'Fuels solid rocket boosters and thermite welding; crystalline Al₂O₃ forms rubies and sapphires.',
-    buildProducts: (counts) => ({
-      products: [{ formula: 'Al₂O₃', baseFormula: 'Al2O3', nameKo: '산화알루미늄 (강옥)', nameEn: 'Aluminum Oxide', pHContribution: 0, ...makeSesquioxide('Al', 'O', '³⁺', '²⁻', 190) }],
-      used: { Al: Math.min(2, counts.Al), O: Math.min(3, counts.O) }
-    })
+    buildProducts: (counts) => {
+      if (counts.Al < 2 || counts.O < 3) return null;
+      return {
+        products: [{ formula: 'Al₂O₃', baseFormula: 'Al2O3', nameKo: '산화알루미늄 (강옥)', nameEn: 'Aluminum Oxide', pHContribution: 0, ...makeSesquioxide('Al', 'O', '³⁺', '²⁻', 190) }],
+        used: { Al: 2, O: 3 }
+      };
+    }
   },
   {
     id: 'al_br',
@@ -1478,23 +1596,23 @@ export const REACTIONS: ReactionDef[] = [
     elements: ['Al', 'Br'],
     minTemp: 25,
     activationEa: 30,
-    enthalpyNum: -1022.4,
-    enthalpy: '-1022.4 kJ/mol',
+    enthalpyNum: -1054.4,
+    enthalpy: '-1054.4 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
     bondTypeKo: '공유성 할로젠화물',
     bondTypeEn: 'Covalent Halide',
-    geometryKo: '삼각 평면형 AlBr₃',
-    geometryEn: 'Trigonal Planar AlBr₃',
+    geometryKo: '삼각 평면형 AlBr₃ (고체는 Al₂Br₆ 이합체)',
+    geometryEn: 'Trigonal Planar AlBr₃ (Al₂Br₆ solid)',
     vfx: { type: 'explosion', color1: '#ef4444', color2: '#fde047', flashColor: '#f97316', intensity: 1.6, shake: 10 },
     explainKo: '알루미늄 호일을 액체 브로민에 떨어뜨리면 보호 산화막이 뚫리는 순간 주황색 스파크와 갈색 연기를 뿜으며 격렬하게 연소합니다.',
     explainEn: 'Once bromine breaches aluminum’s oxide skin, the metal erupts in incandescent sparks and dense reddish fumes.',
     realWorldKo: '화학 시연에서 가장 극적인 상온 자발 발화 실험 중 하나입니다.',
     realWorldEn: 'One of chemistry’s most dramatic room-temperature spontaneous combustion demonstrations.',
     buildProducts: (counts) => {
-      if (counts.Br < 2) return null;
-      return { products: [{ formula: 'AlBr₃', baseFormula: 'AlBr3', nameKo: '브로민화알루미늄', nameEn: 'Aluminum Bromide', pHContribution: 0, ...makeTrigonalPlanar4('Al', 'Br', 1.36, 1, 'covalent', '', '', 227) }], used: { Al: 1, Br: Math.min(3, counts.Br) } };
+      if (counts.Al < 1 || counts.Br < 3) return null;
+      return { products: [{ formula: 'AlBr₃', baseFormula: 'AlBr3', nameKo: '브로민화알루미늄', nameEn: 'Aluminum Bromide', pHContribution: 0, ...makeTrigonalPlanar4('Al', 'Br', 1.36, 1, 'covalent', '', '', 227) }], used: { Al: 1, Br: 3 } };
     }
   },
   {
@@ -1516,8 +1634,8 @@ export const REACTIONS: ReactionDef[] = [
     needsCatalyst: false,
     bondTypeKo: '강한 공유결합 망상 구조',
     bondTypeEn: 'Network Covalent',
-    geometryKo: 'SiO₂ 실리카 단위체',
-    geometryEn: 'Silica Unit',
+    geometryKo: 'SiO₂ 단위체 (고체는 4배위 석영 망상)',
+    geometryEn: 'SiO₂ Unit (Tetrahedral Quartz Network)',
     vfx: { type: 'crystal', color1: '#38bdf8', color2: '#f8fafc', flashColor: '#7dd3fc', intensity: 1.2, shake: 5 },
     explainKo: '고온에서 규소가 산소와 결합해 투명하고 단단한 석영·유리(SiO₂) 구조를 형성합니다.',
     explainEn: 'Silicon oxidizes at high heat into transparent, ultra-durable silica (quartz/glass).',
@@ -1566,32 +1684,51 @@ export const REACTIONS: ReactionDef[] = [
     id: 'na_o',
     priority: 77,
     domain: 'metal',
-    titleKo: '나트륨의 황색 불꽃 연소 (Na₂O)',
-    titleEn: 'Sodium Golden Flame Oxidation (Na₂O)',
+    titleKo: '나트륨의 황색 불꽃 연소 (과산화나트륨 Na₂O₂)',
+    titleEn: 'Sodium Golden Flame Combustion (Na₂O₂)',
     categoryKo: '알칼리 금속 산화',
     categoryEn: 'Alkali Oxidation',
-    equation: '4Na(s) + O₂(g) → 2Na₂O(s)',
+    equation: '2Na(s) + O₂(g) → Na₂O₂(s)',
     elements: ['Na', 'O'],
     minTemp: 150,
     activationEa: 75,
-    enthalpyNum: -828.4,
-    enthalpy: '-828.4 kJ/mol',
+    enthalpyNum: -510.9,
+    enthalpy: '-510.9 kJ/mol',
     exo: true,
     needsSpark: true,
     needsCatalyst: false,
-    bondTypeKo: '이온결합',
-    bondTypeEn: 'Ionic Bond',
-    geometryKo: 'Na-O-Na 이온 결합체',
-    geometryEn: 'Na₂O Ionic Unit',
+    bondTypeKo: '이온결합 (2Na⁺ O₂²⁻)',
+    bondTypeEn: 'Ionic Peroxide (2Na⁺ O₂²⁻)',
+    geometryKo: '과산화 이온 결합체 (Na⁺–O–O–Na⁺)',
+    geometryEn: 'Sodium Peroxide (Na⁺–O–O–Na⁺)',
     vfx: { type: 'flame', color1: '#f59e0b', color2: '#fef08a', flashColor: '#eab308', intensity: 1.5, shake: 8, transferElectron: true },
-    explainKo: '나트륨 특유의 589 nm 황색 선 스펙트럼 불꽃을 내며 산화나트륨을 생성합니다.',
-    explainEn: 'Burns with sodium’s 589 nm golden doublet emission to yield Na₂O.',
-    realWorldKo: '소다석회 유리 제조에서 용융점을 낮추는 핵심 첨가제입니다.',
-    realWorldEn: 'Key flux lowering the melting point of soda-lime glass.',
-    buildProducts: (counts) => ({
-      products: [{ formula: 'Na₂O', baseFormula: 'Na2O', nameKo: '산화나트륨', nameEn: 'Sodium Oxide', pHContribution: 2.0, ...makeBent3('O', 'Na', 120, 1, 1.32, 'ionic', '²⁻', '+', 240) }],
-      used: { Na: Math.min(2, counts.Na), O: 1 }
-    })
+    explainKo: '나트륨을 충분한 산소에서 연소시키면 589 nm 황색 불꽃과 함께 주생성물인 과산화나트륨(Na₂O₂)이 형성됩니다. (산소가 제한된 조건에서는 Na₂O가 생성됩니다.)',
+    explainEn: 'Burning sodium in excess O₂ emits its 589 nm golden doublet and primarily yields sodium peroxide (Na₂O₂).',
+    realWorldKo: '과산화나트륨(Na₂O₂)은 이산화탄소를 흡수해 산소를 방출하므로 잠수함 공기 정화제와 표백제에 쓰입니다.',
+    realWorldEn: 'Used in submarine air scrubbers (absorbs CO₂, releases O₂) and industrial bleaching.',
+    buildProducts: (counts) => {
+      if (counts.Na < 2) return null;
+      if (counts.O >= 2) {
+        return {
+          products: [{ formula: 'Na₂O₂', baseFormula: 'Na2O2', nameKo: '과산화나트륨', nameEn: 'Sodium Peroxide', pHContribution: 2.2, ...makePeroxide('Na', 149) }],
+          used: { Na: 2, O: 2 }
+        };
+      }
+      return {
+        overrideId: 'na_o_oxide',
+        overrideTitleKo: '나트륨의 제한 산화 (산화나트륨 Na₂O)',
+        overrideTitleEn: 'Limited Sodium Oxidation (Na₂O)',
+        overrideEquation: '4Na(s) + O₂(g) → 2Na₂O(s)',
+        overrideEnthalpy: '-828.4 kJ/mol',
+        overrideEnthalpyNum: -828.4,
+        overrideGeometryKo: 'Na–O–Na 이온 단위체 (반형석 격자)',
+        overrideGeometryEn: 'Na₂O Ionic Unit (Antifluorite)',
+        overrideExplainKo: '산소가 제한된 조건에서 나트륨이 산화되어 산화나트륨(Na₂O)을 형성합니다.',
+        overrideExplainEn: 'Under oxygen-limited conditions, sodium oxidizes into sodium oxide (Na₂O).',
+        products: [{ formula: 'Na₂O', baseFormula: 'Na2O', nameKo: '산화나트륨', nameEn: 'Sodium Oxide', pHContribution: 2.0, ...makeLinear3('O', 'Na', 1, 1.32, 'ionic', '²⁻', '+', 240) }],
+        used: { Na: 2, O: 1 }
+      };
+    }
   },
   {
     id: 'k_o',
@@ -1611,18 +1748,21 @@ export const REACTIONS: ReactionDef[] = [
     needsSpark: true,
     needsCatalyst: false,
     bondTypeKo: '이온결합 (K⁺ O₂⁻)',
-    bondTypeEn: 'Ionic Superoxide',
-    geometryKo: 'K⁺ + O₂⁻ 초과산화물',
-    geometryEn: 'Potassium Superoxide',
+    bondTypeEn: 'Ionic Superoxide (K⁺ O₂⁻)',
+    geometryKo: 'K⁺ + O₂⁻ 초과산화 이온 (O–O 128 pm)',
+    geometryEn: 'Potassium Superoxide (K⁺ + O₂⁻)',
     vfx: { type: 'flame', color1: '#d946ef', color2: '#f0abfc', flashColor: '#c026d3', intensity: 1.5, shake: 9, transferElectron: true },
-    explainKo: '칼륨이 보랏빛 불꽃을 내며 독특한 초과산화칼륨(KO₂)을 생성합니다.',
-    explainEn: 'Potassium burns lilac to yield potassium superoxide (KO₂).',
+    explainKo: '큰 양이온 K⁺가 초과산화 이온(O₂⁻, O–O 결합차수 1.5)을 안정화시키며 보랏빛 불꽃과 함께 초과산화칼륨(KO₂)을 생성합니다.',
+    explainEn: 'Large K⁺ stabilizes the superoxide anion O₂⁻ (bond order 1.5, 128 pm) in a vivid lilac flame to yield KO₂.',
     realWorldKo: '이산화탄소를 흡수하면서 산소를 방출해 우주선·잠수함의 생명유지 장치에 쓰입니다.',
     realWorldEn: 'Absorbs CO₂ while releasing breathable O₂ in submarines and space suits.',
-    buildProducts: (counts) => ({
-      products: [{ formula: 'KO₂', baseFormula: 'KO2', nameKo: '초과산화칼륨', nameEn: 'Potassium Superoxide', pHContribution: 2.0, ...makeBent3('O', 'K', 110, 1, 1.34, 'ionic', '−', '+', 270) }],
-      used: { K: 1, O: Math.min(2, counts.O) }
-    })
+    buildProducts: (counts) => {
+      if (counts.K < 1 || counts.O < 2) return null;
+      return {
+        products: [{ formula: 'KO₂', baseFormula: 'KO2', nameKo: '초과산화칼륨', nameEn: 'Potassium Superoxide', pHContribution: 2.0, ...makeSuperoxide('K', 128) }],
+        used: { K: 1, O: 2 }
+      };
+    }
   },
   {
     id: 'li_o',
@@ -1643,17 +1783,20 @@ export const REACTIONS: ReactionDef[] = [
     needsCatalyst: false,
     bondTypeKo: '이온결합',
     bondTypeEn: 'Ionic Bond',
-    geometryKo: 'Li-O-Li 이온 결합체',
-    geometryEn: 'Li₂O Ionic Unit',
+    geometryKo: 'Li–O–Li 대칭 이온 단위체 (반형석 격자)',
+    geometryEn: 'Symmetric Li₂O Ionic Unit',
     vfx: { type: 'flame', color1: '#f43f5e', color2: '#fda4af', flashColor: '#e11d48', intensity: 1.4, shake: 7, transferElectron: true },
-    explainKo: '리튬이 진홍색 불꽃을 방출하며 산화리튬(Li₂O)을 형성합니다.',
-    explainEn: 'Lithium burns with a vivid crimson flame to form lithium oxide.',
+    explainKo: '작은 양이온 Li⁺는 O²⁻와 강한 격자 에너지를 형성하므로 진홍색 불꽃과 함께 정상 산화물인 산화리튬(Li₂O)이 주생성물이 됩니다.',
+    explainEn: 'Small Li⁺ forms a high-lattice-energy bond with O²⁻, burning crimson primarily into normal oxide Li₂O.',
     realWorldKo: '차세대 리튬-공기 초고밀도 배터리 연구의 핵심 반응입니다.',
     realWorldEn: 'Studied for next-generation ultra-high-energy lithium-air batteries.',
-    buildProducts: (counts) => ({
-      products: [{ formula: 'Li₂O', baseFormula: 'Li2O', nameKo: '산화리튬', nameEn: 'Lithium Oxide', pHContribution: 1.8, ...makeBent3('O', 'Li', 125, 1, 1.24, 'ionic', '²⁻', '+', 200) }],
-      used: { Li: Math.min(2, counts.Li), O: 1 }
-    })
+    buildProducts: (counts) => {
+      if (counts.Li < 2 || counts.O < 1) return null;
+      return {
+        products: [{ formula: 'Li₂O', baseFormula: 'Li2O', nameKo: '산화리튬', nameEn: 'Lithium Oxide', pHContribution: 1.8, ...makeLinear3('O', 'Li', 1, 1.24, 'ionic', '²⁻', '+', 200) }],
+        used: { Li: 2, O: 1 }
+      };
+    }
   },
   {
     id: 'fe_s',
@@ -1712,10 +1855,13 @@ export const REACTIONS: ReactionDef[] = [
     explainEn: 'Silver resists oxygen but tarnishes black upon encountering sulfur to form Ag₂S.',
     realWorldKo: '은반지가 유황 온천이나 삶은 달걀을 만나면 검게 변하는 이유입니다.',
     realWorldEn: 'Why sterling silver jewelry darkens in sulfur hot springs or around eggs.',
-    buildProducts: (counts) => ({
-      products: [{ formula: 'Ag₂S', baseFormula: 'Ag2S', nameKo: '황화은 (흑변)', nameEn: 'Silver Sulfide', pHContribution: 0, ...makeBent3('S', 'Ag', 105, 1, 1.36, 'ionic', '²⁻', '+', 252) }],
-      used: { Ag: Math.min(2, counts.Ag), S: 1 }
-    })
+    buildProducts: (counts) => {
+      if (counts.Ag < 2 || counts.S < 1) return null;
+      return {
+        products: [{ formula: 'Ag₂S', baseFormula: 'Ag2S', nameKo: '황화은 (흑변)', nameEn: 'Silver Sulfide', pHContribution: 0, ...makeBent3('S', 'Ag', 105, 1, 1.36, 'ionic', '²⁻', '+', 252) }],
+        used: { Ag: 2, S: 1 }
+      };
+    }
   },
   {
     id: 'h_s',
@@ -1766,8 +1912,8 @@ export const REACTIONS: ReactionDef[] = [
     },
     minTemp: 25,
     activationEa: 20,
-    enthalpyNum: -1148,
-    enthalpy: '-1148 kJ/mol',
+    enthalpyNum: -1147.2,
+    enthalpy: '-1147.2 kJ/mol',
     exo: true,
     needsSpark: false,
     needsCatalyst: false,
@@ -1781,35 +1927,50 @@ export const REACTIONS: ReactionDef[] = [
     realWorldKo: 'NaF는 충치 예방 불소 성분이며, CaF₂는 자외선에 형광빛을 내는 보석 "형석(Fluorite)"입니다.',
     realWorldEn: 'NaF prevents tooth decay; CaF₂ is fluorescent gemstone fluorite.',
     buildDynamic: (m, counts) => {
-      if (m === 'Si' && counts.F >= 4) {
+      const DH_F: Record<string, number> = {
+        Si: -1615.0, Cs: -1107.0, K: -1134.6, Na: -1147.2, Li: -1232.0,
+        Ba: -1207.1, Ca: -1228.0, Mg: -1124.2, Cu: -542.7, Zn: -764.4,
+        Al: -3020.8, Fe: -2084.0
+      };
+      const dh = DH_F[m] ?? -1147.2;
+      if (m === 'Si') {
+        if (counts.F < 4) return null;
         return {
           overrideId: 'f_si',
           overrideTitleKo: '규소와 플루오린의 반응 (정사면체 SiF₄)',
           overrideTitleEn: 'Silicon Tetrafluoride (SiF₄)',
           overrideEquation: 'Si(s) + 2F₂(g) → SiF₄(g)',
+          overrideEnthalpy: `${dh} kJ/mol`,
+          overrideEnthalpyNum: dh,
+          overrideGeometryKo: '정사면체 (109.5°, 무극성)',
+          overrideGeometryEn: 'Tetrahedral (109.5°, Nonpolar)',
           products: [{ formula: 'SiF₄', baseFormula: 'SiF4', nameKo: '사플루오린화규소', nameEn: 'Silicon Tetrafluoride', pHContribution: 0, ...makeTetrahedral5('Si', 'F', 1.32, 155) }],
           used: { Si: 1, F: 4 }
         };
       }
-      const dival = ['Ba', 'Ca', 'Mg', 'Cu', 'Zn'].includes(m);
-      const trival = ['Al', 'Fe'].includes(m);
-      if (dival && counts.F >= 2) {
+      if (['Ba', 'Ca', 'Mg', 'Cu', 'Zn'].includes(m)) {
+        if (counts.F < 2) return null;
         return {
           overrideId: `f_${m.toLowerCase()}`,
           overrideTitleKo: `${ELEMENTS[m].ko}과 플루오린의 반응 (${m}F₂)`,
           overrideTitleEn: `${ELEMENTS[m].en} Fluoride (${m}F₂)`,
           overrideEquation: `${m}(s) + F₂(g) → ${m}F₂(s)`,
+          overrideEnthalpy: `${dh} kJ/mol`,
+          overrideEnthalpyNum: dh,
           products: [{ formula: `${m}F₂`, baseFormula: `${m}F2`, nameKo: `플루오린화${ELEMENTS[m].ko}`, nameEn: `${ELEMENTS[m].en} Fluoride`, pHContribution: 0, ...makeLinear3(m, 'F', 1, 1.3, 'ionic', '²⁺', '−', 200) }],
           used: { [m]: 1, F: 2 }
         };
       }
-      if (trival && counts.F >= 3) {
+      if (['Al', 'Fe'].includes(m)) {
+        if (counts.F < 3) return null;
         return {
           overrideId: `f_${m.toLowerCase()}`,
           overrideTitleKo: `${ELEMENTS[m].ko}과 플루오린의 반응 (${m}F₃)`,
-          overrideTitleEn: `${ELEMENTS[m].en} Trifluoride (${m}F₃)`,
+          overrideTitleEn: `${ELEMENTS[m].en}(III) Fluoride (${m}F₃)`,
           overrideEquation: `2${m}(s) + 3F₂(g) → 2${m}F₃(s)`,
-          products: [{ formula: `${m}F₃`, baseFormula: `${m}F3`, nameKo: `플루오린화${ELEMENTS[m].ko}`, nameEn: `${ELEMENTS[m].en} Trifluoride`, pHContribution: 0, ...makeTrigonalPlanar4(m, 'F', 1.32, 1, 'ionic', '³⁺', '−', 175) }],
+          overrideEnthalpy: `${dh} kJ/mol`,
+          overrideEnthalpyNum: dh,
+          products: [{ formula: `${m}F₃`, baseFormula: `${m}F3`, nameKo: `플루오린화${ELEMENTS[m].ko}(III)`, nameEn: `${ELEMENTS[m].en}(III) Fluoride`, pHContribution: 0, ...makeTrigonalPlanar4(m, 'F', 1.32, 1, 'ionic', '³⁺', '−', 175) }],
           used: { [m]: 1, F: 3 }
         };
       }
@@ -1819,6 +1980,8 @@ export const REACTIONS: ReactionDef[] = [
         overrideTitleKo: `${ELEMENTS[m].ko}과 플루오린의 즉각 반응 (${m}F)`,
         overrideTitleEn: `${ELEMENTS[m].en} Fluoride (${m}F)`,
         overrideEquation: `2${m}(s) + F₂(g) → 2${m}F(s)`,
+        overrideEnthalpy: `${dh} kJ/mol`,
+        overrideEnthalpyNum: dh,
         products: [{ formula: chunk > 1 ? `${m}F (×${chunk})` : `${m}F`, baseFormula: `${m}F`, nameKo: `플루오린화${ELEMENTS[m].ko}`, nameEn: `${ELEMENTS[m].en} Fluoride`, isCrystal: true, crystalPairs: chunk, crystalCat: m, crystalAn: 'F', pHContribution: 0, ...makeIonicLattice(m, 'F', '+', '−', chunk, 231) }],
         used: { [m]: chunk, F: chunk }
       };
@@ -1842,8 +2005,8 @@ export const REACTIONS: ReactionDef[] = [
     },
     minTemp: 150,
     activationEa: 90,
-    enthalpyNum: -720,
-    enthalpy: '-720 kJ/mol',
+    enthalpyNum: -641.3,
+    enthalpy: '-641.3 kJ/mol',
     exo: true,
     needsSpark: true,
     needsCatalyst: false,
@@ -1857,34 +2020,59 @@ export const REACTIONS: ReactionDef[] = [
     realWorldKo: 'CaCl₂(제설제·제습제), MgCl₂(두부 간수), FeCl₃(PCB 회로 식각액), AlCl₃(유기 촉매) 등 실생활 곳곳에 쓰입니다.',
     realWorldEn: 'Includes road de-icer CaCl₂, tofu coagulant MgCl₂, PCB etchant FeCl₃, and catalyst AlCl₃.',
     buildDynamic: (m, counts) => {
+      const DH_CL: Record<string, number> = {
+        Cs: -885.6, Ag: -254.0, Ba: -858.6, Ca: -795.8, Mg: -641.3,
+        Zn: -415.1, Sn: -325.1, Pb: -359.4, Fe2: -341.8, Fe3: -798.8, Al: -1408.4
+      };
       if (['Cs', 'Ag'].includes(m)) {
+        const dh = DH_CL[m];
         const chunk = Math.min(counts[m], counts.Cl) >= 2 ? 2 : 1;
         return {
           overrideId: `cl_${m.toLowerCase()}`,
           overrideTitleKo: `${ELEMENTS[m].ko}과 염소의 결합 (${m}Cl)`,
           overrideTitleEn: `${ELEMENTS[m].en} Chloride (${m}Cl)`,
           overrideEquation: `2${m}(s) + Cl₂(g) → 2${m}Cl(s)`,
+          overrideEnthalpy: `${dh} kJ/mol`,
+          overrideEnthalpyNum: dh,
           products: [{ formula: chunk > 1 ? `${m}Cl (×${chunk})` : `${m}Cl`, baseFormula: `${m}Cl`, nameKo: `염화${ELEMENTS[m].ko}`, nameEn: `${ELEMENTS[m].en} Chloride`, isCrystal: true, crystalPairs: chunk, crystalCat: m, crystalAn: 'Cl', pHContribution: 0, ...makeIonicLattice(m, 'Cl', '+', '−', chunk, 290) }],
           used: { [m]: chunk, Cl: chunk }
         };
       }
-      if (['Al', 'Fe'].includes(m) && counts.Cl >= 3) {
+      if (m === 'Al') {
+        if (counts.Cl < 3) return null;
         return {
-          overrideId: `cl_${m.toLowerCase()}`,
-          overrideTitleKo: `${ELEMENTS[m].ko}과 염소의 할로젠화 (${m}Cl₃)`,
-          overrideTitleEn: `${ELEMENTS[m].en}(III) Chloride (${m}Cl₃)`,
-          overrideEquation: `2${m}(s) + 3Cl₂(g) → 2${m}Cl₃(s)`,
-          products: [{ formula: `${m}Cl₃`, baseFormula: `${m}Cl3`, nameKo: `염화${ELEMENTS[m].ko}(III)`, nameEn: `${ELEMENTS[m].en}(III) Chloride`, pHContribution: 0, ...makeTrigonalPlanar4(m, 'Cl', 1.34, 1, 'ionic', '³⁺', '−', 206) }],
-          used: { [m]: 1, Cl: 3 }
+          overrideId: 'cl_al',
+          overrideTitleKo: '알루미늄과 염소의 할로젠화 (AlCl₃)',
+          overrideTitleEn: 'Aluminum(III) Chloride (AlCl₃)',
+          overrideEquation: '2Al(s) + 3Cl₂(g) → 2AlCl₃(s)',
+          overrideEnthalpy: `${DH_CL.Al} kJ/mol`,
+          overrideEnthalpyNum: DH_CL.Al,
+          products: [{ formula: 'AlCl₃', baseFormula: 'AlCl3', nameKo: '염화알루미늄(III)', nameEn: 'Aluminum(III) Chloride', pHContribution: 0, ...makeTrigonalPlanar4('Al', 'Cl', 1.34, 1, 'covalent', '', '', 206) }],
+          used: { Al: 1, Cl: 3 } as Record<string, number>
+        };
+      }
+      if (m === 'Fe' && counts.Cl >= 3) {
+        return {
+          overrideId: 'cl_fe',
+          overrideTitleKo: '철과 염소의 할로젠화 (FeCl₃)',
+          overrideTitleEn: 'Iron(III) Chloride (FeCl₃)',
+          overrideEquation: '2Fe(s) + 3Cl₂(g) → 2FeCl₃(s)',
+          overrideEnthalpy: `${DH_CL.Fe3} kJ/mol`,
+          overrideEnthalpyNum: DH_CL.Fe3,
+          products: [{ formula: 'FeCl₃', baseFormula: 'FeCl3', nameKo: '염화철(III)', nameEn: 'Iron(III) Chloride', pHContribution: 0, ...makeTrigonalPlanar4('Fe', 'Cl', 1.34, 1, 'ionic', '³⁺', '−', 206) }],
+          used: { Fe: 1, Cl: 3 } as Record<string, number>
         };
       }
       if (counts.Cl < 2) return null;
+      const dh = m === 'Fe' ? DH_CL.Fe2 : (DH_CL[m] ?? -641.3);
       return {
         overrideId: `cl_${m.toLowerCase()}`,
         overrideTitleKo: `${ELEMENTS[m].ko}과 염소의 결합 (${m}Cl₂)`,
-        overrideTitleEn: `${ELEMENTS[m].en} Chloride (${m}Cl₂)`,
+        overrideTitleEn: `${ELEMENTS[m].en}${m === 'Fe' ? '(II)' : ''} Chloride (${m}Cl₂)`,
         overrideEquation: `${m}(s) + Cl₂(g) → ${m}Cl₂(s)`,
-        products: [{ formula: `${m}Cl₂`, baseFormula: `${m}Cl2`, nameKo: `염화${ELEMENTS[m].ko}`, nameEn: `${ELEMENTS[m].en} Chloride`, pHContribution: 0, ...makeLinear3(m, 'Cl', 1, 1.34, 'ionic', '²⁺', '−', 225) }],
+        overrideEnthalpy: `${dh} kJ/mol`,
+        overrideEnthalpyNum: dh,
+        products: [{ formula: `${m}Cl₂`, baseFormula: `${m}Cl2`, nameKo: `염화${ELEMENTS[m].ko}${m === 'Fe' ? '(II)' : ''}`, nameEn: `${ELEMENTS[m].en}${m === 'Fe' ? '(II)' : ''} Chloride`, pHContribution: 0, ...makeLinear3(m, 'Cl', 1, 1.34, 'ionic', '²⁺', '−', 225) }],
         used: { [m]: 1, Cl: 2 }
       };
     }
@@ -1897,7 +2085,7 @@ export const PRESETS: PresetDef[] = [
   { id: 'p_nacl', labelKo: '🧂 Na + Cl (소금 큐브)', labelEn: '🧂 Na + Cl (Salt Cube)', items: ['Na', 'Na', 'Na', 'Na', 'Cl', 'Cl'], temp: 25, catalyst: false, aqueous: false, hintKo: '황색 불꽃과 함께 3D 정육면체 NaCl 결정 격자가 자동 조립됩니다!', hintEn: 'Golden flame self-assembles an 8-ion 3D cubic NaCl crystal!' },
   { id: 'p_goldrain', labelKo: '✨ Pb + I (황금비 앙금)', labelEn: '✨ Pb + I (Golden Rain)', items: ['Pb', 'I'], temp: 25, catalyst: false, aqueous: true, indicator: 'none', hintKo: '수용액 속에서 반짝이는 황금빛 PbI₂↓ 결정이 침전됩니다!', hintEn: 'Shimmering golden PbI₂↓ precipitates in aqueous solution!' },
   { id: 'p_neutral', labelKo: '🧪 산·염기 중화 (BTB)', labelEn: '🧪 Acid-Base (BTB)', items: ['H', 'Cl'], temp: 25, catalyst: false, aqueous: true, indicator: 'btb', hintKo: '① ⚡ 점화로 HCl(노란 산성) 생성 → ② Na 투입(NaOH 생성) → ③ pH 7.0 초록 중화!', hintEn: '1) ⚡ Spark for acidic HCl (yellow) → 2) Add Na → 3) Neutralizes to green pH 7.0!' },
-  { id: 'p_cs_water', labelKo: '🌊 Cs + H₂O (세슘 폭발)', labelEn: '🌊 Cs + H₂O (Detonation)', items: ['Cs'], temp: 25, catalyst: false, aqueous: true, indicator: 'phenolphthalein', hintKo: '최강 알칼리 금속 세슘의 물 위 청자색 폭발과 페놀프탈레인 자홍색 변색!', hintEn: 'Cesium detonates on water and snaps Phenolphthalein bright magenta!' },
+  { id: 'p_cs_water', labelKo: '🌊 Cs + H₂O (세슘 폭발)', labelEn: '🌊 Cs + H₂O (Detonation)', items: ['Cs', 'Cs'], temp: 25, catalyst: false, aqueous: true, indicator: 'phenolphthalein', hintKo: '최강 알칼리 금속 세슘의 물 위 청자색 폭발(2Cs + 2H₂O → 2CsOH + H₂)과 페놀프탈레인 자홍색 변색!', hintEn: 'Cesium detonates on water (2Cs + 2H₂O → 2CsOH + H₂) and snaps Phenolphthalein bright magenta!' },
   { id: 'p_xef4', labelKo: '💎 Xe + F (비활성 깨기)', labelEn: '💎 Xe + F (XeF₄)', items: ['Xe', 'F', 'F'], temp: 450, catalyst: false, aqueous: false, hintKo: '비활성 기체 제논이 플루오린과 결합해 평면 정사각형 XeF₄가 됩니다!', hintEn: 'Noble gas xenon reacts with fluorine to form square-planar XeF₄!' },
   { id: 'p_haber', labelKo: '🏭 N + H (촉매 암모니아)', labelEn: '🏭 N + H (Haber-Bosch)', items: ['N', 'H', 'H', 'H'], temp: 450, catalyst: true, aqueous: false, hintKo: '에너지 다이어그램에서 촉매가 활성화 에너지 장벽을 낮추는 모습을 확인하세요!', hintEn: 'See the catalyst lower Ea on the live energy diagram!' },
   { id: 'p_sf6', labelKo: '🔷 S + F (정팔면체 SF₆)', labelEn: '🔷 S + F (Octahedral)', items: ['S', 'F', 'F', 'F'], temp: 25, catalyst: false, aqueous: false, hintKo: '6방향 90° 완벽 대칭 정팔면체 SF₆가 조립됩니다!', hintEn: 'Assembles perfectly symmetric octahedral SF₆!' },

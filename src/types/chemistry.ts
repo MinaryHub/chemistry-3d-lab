@@ -131,6 +131,13 @@ export interface ReactionResultBuild {
   overrideTitleKo?: string;
   overrideTitleEn?: string;
   overrideEquation?: string;
+  overrideEnthalpy?: string;
+  overrideEnthalpyNum?: number;
+  overrideExo?: boolean;
+  overrideGeometryKo?: string;
+  overrideGeometryEn?: string;
+  overrideExplainKo?: string;
+  overrideExplainEn?: string;
 }
 
 export interface ReactionDef {
