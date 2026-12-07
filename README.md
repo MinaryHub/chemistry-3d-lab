@@ -1,5 +1,7 @@
 # 3D 원소 조합 화학 반응실 v2.1 (Chemistry 3D Lab)
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FMinaryHub%2Fchemistry-3d-lab)
+
 ![Chemistry 3D Lab Feature Graphic](./screenshots/feature-graphic-1024x500.png)
 
 WebGL(Three.js) PBR 3D 렌더링 엔진 기반으로 **36종의 화학 원소**를 자유롭게 조합하고, 온도·고압·촉매·전기 방전·수용액(pH/지시약) 조건을 조절해 **실제 화학 반응과 3D 분자 구조·결정 격자**를 관찰할 수 있는 상용 수준의 멀티플랫폼 화학 시뮬레이터입니다.

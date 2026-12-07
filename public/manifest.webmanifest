@@ -1,0 +1,17 @@
+{
+  "name": "Chemistry 3D Reaction Lab",
+  "short_name": "Chem 3D Lab",
+  "description": "Interactive WebGL PBR 3D chemistry simulator with 36 elements, 60+ reactions, aqueous pH indicators, energy diagrams, and 12 missions.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

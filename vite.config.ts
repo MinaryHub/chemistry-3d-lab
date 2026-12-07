@@ -14,6 +14,13 @@ export default defineConfig({
     outDir: 'www',
     emptyOutDir: true,
     sourcemap: false,
-    target: 'es2020'
+    target: 'es2020',
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          three: ['three']
+        }
+      }
+    }
   }
 });

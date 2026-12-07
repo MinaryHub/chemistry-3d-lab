@@ -102,6 +102,7 @@ function mountShell(): void {
 
       <!-- Mobile Compact Actions (< lg) -->
       <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+        <button id="btnMobileLang" aria-label="Switch Language" class="px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-mono font-semibold active:scale-95">한글</button>
         <button id="btnMobileClear" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs font-medium text-[var(--error)] active:scale-95"></button>
         <button id="btnMobileSettings" aria-label="Settings" class="w-8 h-8 rounded-lg border border-[var(--border)] bg-[var(--background)] text-sm flex items-center justify-center active:scale-95">⚙</button>
       </div>
@@ -466,6 +467,8 @@ function setMobileTempDrawer(open: boolean): void {
 
 function applyLocalizedLabels(): void {
   const tr = t();
+  document.documentElement.lang = lang;
+  document.title = `${tr.appTitle} — v${APP_VERSION}`;
   document.getElementById('hdrTitle')!.textContent = tr.appTitle;
   document.getElementById('hdrSub')!.textContent = tr.appSubtitle;
 
@@ -497,6 +500,7 @@ function applyLocalizedLabels(): void {
   document.getElementById('btnSound')!.textContent = soundTxt;
   document.getElementById('btnMobSound')!.textContent = `🔊 ${soundTxt}`;
   document.getElementById('btnLang')!.textContent = langTxt;
+  document.getElementById('btnMobileLang')!.textContent = langTxt;
   document.getElementById('btnMobLang')!.textContent = `🌐 ${lang === 'ko' ? 'English' : '한국어'}`;
   document.getElementById('btnTheme')!.textContent = themeTxt;
   document.getElementById('btnMobTheme')!.textContent = `${isLight ? '🌙' : '☀'} ${themeTxt}`;
@@ -671,8 +675,12 @@ function buildElementPalette(): void {
   }
 }
 
+let currentInfoEl: ElementDef = ELEMENTS.N;
+
 function showElementInfo(el: ElementDef): void {
-  document.getElementById('elInfoTitle')!.textContent = `${el.symbol} · ${el.ko} (${el.en})`;
+  currentInfoEl = el;
+  document.getElementById('elInfoTitle')!.textContent =
+    lang === 'ko' ? `${el.symbol} · ${el.ko} (${el.en})` : `${el.symbol} · ${el.en} (${el.ko})`;
   document.getElementById('elInfoMeta')!.textContent = `#${el.num} · ${CATEGORY_LABELS[lang][el.cat]} · ${lang === 'ko' ? el.stateKo : el.stateEn}`;
   document.getElementById('elInfoSub')!.textContent = `Mass ${el.mass} · EN ${el.eneg ?? '—'} · ${el.config}`;
   document.getElementById('elInfoDesc')!.textContent = lang === 'ko' ? el.descKo : el.descEn;
@@ -1113,6 +1121,20 @@ function bindEvents(): void {
     lang = lang === 'ko' ? 'en' : 'ko';
     persist();
     applyLocalizedLabels();
+    showElementInfo(currentInfoEl);
+    const bannerVisible = !document.getElementById('chamberBanner')!.classList.contains('hidden');
+    if (bannerVisible) {
+      if (activeReaction) {
+        showBanner(
+          lang === 'ko' ? activeReaction.titleKo : activeReaction.titleEn,
+          `${activeReaction.equation} · ${activeReaction.exo ? t().exo : t().endo} (${activeReaction.enthalpy})`,
+          t().tabAnalysis,
+          () => switchTab('analysis')
+        );
+      } else {
+        showPendingHintIfAny();
+      }
+    }
   };
   const toggleTheme = () => {
     isLight = !isLight;
@@ -1127,6 +1149,7 @@ function bindEvents(): void {
   document.getElementById('btnSound')!.addEventListener('click', toggleSound);
   document.getElementById('btnMobSound')!.addEventListener('click', toggleSound);
   document.getElementById('btnLang')!.addEventListener('click', toggleLang);
+  document.getElementById('btnMobileLang')!.addEventListener('click', toggleLang);
   document.getElementById('btnMobLang')!.addEventListener('click', toggleLang);
   document.getElementById('btnTheme')!.addEventListener('click', toggleTheme);
   document.getElementById('btnMobTheme')!.addEventListener('click', toggleTheme);
