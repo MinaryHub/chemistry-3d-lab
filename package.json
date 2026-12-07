@@ -4,9 +4,14 @@
   "description": "Commercial-grade 3D Interactive Chemistry Reaction Lab (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Missions, Multi-Platform)",
   "main": "electron/main.js",
   "author": {
-    "name": "knoxxr",
+    "name": "MinaryHub",
     "email": "knoxxr@users.noreply.github.com"
   },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MinaryHub/chemistry-3d-lab.git"
+  },
+  "homepage": "https://github.com/MinaryHub/chemistry-3d-lab",
   "license": "MIT",
   "scripts": {
     "dev": "vite",

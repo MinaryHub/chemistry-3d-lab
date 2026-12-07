@@ -4,7 +4,7 @@ WebGL(Three.js) PBR 3D 렌더링 엔진 기반으로 **36종의 화학 원소**�
 
 ## 다운로드 (GitHub Releases)
 
-[Releases](https://github.com/knoxxr/chemistry-3d-lab/releases) 페이지에서 100% 오프라인 실행 가능한 OS별 설치/실행 파일을 다운로드할 수 있습니다.
+[Releases](https://github.com/MinaryHub/chemistry-3d-lab/releases) 페이지에서 100% 오프라인 실행 가능한 OS별 설치/실행 파일을 다운로드할 수 있습니다.
 
 - **Windows**: `portable.exe` (무설치) / `nsis.exe` (설치 마법사)
 - **Linux**: `.AppImage` / `.deb` (Ubuntu/Debian)
