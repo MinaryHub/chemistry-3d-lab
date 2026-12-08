@@ -444,7 +444,7 @@ export class ChemistryEngine {
           const mol = this.createMolecule(p, center.x + Math.cos(ang) * 1.5, center.y + (Math.random() - 0.5) * 1.1, center.z + Math.sin(ang) * 1.5);
           mol.glow = 1.4;
           mol.glowColor = rx.vfx.color1;
-          mol.transitionTimer = 0.75;
+          mol.transitionTimer = 1.4;
           this.molecules.push(mol);
           created.push(mol);
         });
@@ -469,7 +469,7 @@ export class ChemistryEngine {
           const mol = this.createMolecule(p, center.x + (idx - 0.5) * 1.6, center.y, center.z);
           mol.glow = 1.4;
           mol.glowColor = rx.vfx.color1;
-          mol.transitionTimer = 0.75;
+          mol.transitionTimer = 1.4;
           this.molecules.push(mol);
           created.push(mol);
         });
@@ -508,7 +508,7 @@ export class ChemistryEngine {
           const mol = this.createMolecule(p, center.x + Math.cos(ang) * spread, center.y + (Math.random() - 0.5) * 1.0, center.z + Math.sin(ang) * spread);
           mol.glow = 1.4;
           mol.glowColor = rx.vfx.color1;
-          mol.transitionTimer = 0.75;
+          mol.transitionTimer = 1.4;
           this.molecules.push(mol);
           created.push(mol);
         });
@@ -550,7 +550,7 @@ export class ChemistryEngine {
       }, center.x, center.y, center.z);
       alloyMol.glow = 1.4;
       alloyMol.glowColor = '#fb923c';
-      alloyMol.transitionTimer = 0.75;
+      alloyMol.transitionTimer = 1.4;
       this.molecules.push(alloyMol);
 
       const rec: ReactionRecord = {

@@ -3,6 +3,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ELEMENTS } from '../data/elements';
 import { MoleculeInstance, ReactionVFX, RenderMode } from '../types/chemistry';
 import { ChemistryEngine } from './chemistryEngine';
+import {
+  buildMoleculeElectronArcs,
+  disposeElectronSystem,
+  MoleculeElectronSystem,
+  updateElectronSystem
+} from './electronArcs';
 
 interface Particle3D {
   mesh: THREE.Mesh;
@@ -31,8 +37,10 @@ interface Shockwave3D {
 interface MoleculeMeshEntry {
   group: THREE.Group;
   orbitals: THREE.Group[];
+  electronSystem: MoleculeElectronSystem | null;
   formula: string;
   renderMode: RenderMode;
+  isLight: boolean;
 }
 
 export class ThreeChemistryScene {
@@ -66,6 +74,7 @@ export class ThreeChemistryScene {
   private particleGeo = new THREE.SphereGeometry(0.16, 8, 6);
 
   public renderMode: RenderMode = 'ballstick';
+  public showElectronFlow = true;
   public timeScale = 1.0; // 0 = pause, 0.25 = slow-mo, 1 = normal, 2 = fast
   public autoRotate = true;
   public selectedMolId: number | null = null;
@@ -250,19 +259,49 @@ export class ThreeChemistryScene {
     this.renderer.setSize(w, h);
   };
 
+  private clearMoleculeEntries(): void {
+    this.molEntries.forEach(entry => {
+      if (entry.electronSystem) disposeElectronSystem(entry.electronSystem);
+      this.scene.remove(entry.group);
+    });
+    this.molEntries.clear();
+  }
+
   public setTheme(isLight: boolean): void {
+    const changed = this.isLightTheme !== isLight;
     this.isLightTheme = isLight;
     this.hemiLight.intensity = isLight ? 1.25 : 0.95;
     this.hemiLight.groundColor.setHex(isLight ? 0xcbd5e1 : 0x1e293b);
     this.scene.background = null; // lets CSS radial studio backdrop shine cleanly
+    if (changed) {
+      this.clearMoleculeEntries();
+      this.syncMolecules();
+    }
   }
 
   public setRenderMode(mode: RenderMode): void {
     this.renderMode = mode;
-    // Rebuild molecule meshes on next sync
-    this.molEntries.forEach(entry => this.scene.remove(entry.group));
-    this.molEntries.clear();
+    this.clearMoleculeEntries();
     this.syncMolecules();
+  }
+
+  public setElectronFlow(on: boolean): void {
+    this.showElectronFlow = on;
+  }
+
+  public replayElectronAnimation(): void {
+    for (const m of this.engine.molecules) {
+      if (m.bonds.length > 0) {
+        m.transitionTimer = 1.4;
+        m.glow = Math.max(m.glow, 0.75);
+        const entry = this.molEntries.get(m.id);
+        if (entry?.electronSystem) {
+          for (const arc of entry.electronSystem.arcs) {
+            if (arc.oneWay) arc.impactFired = false;
+          }
+        }
+      }
+    }
   }
 
   public setAutoRotate(on: boolean): void {
@@ -487,7 +526,22 @@ export class ThreeChemistryScene {
       }
     }
 
-    return { group, orbitals, formula: mol.formula, renderMode: this.renderMode };
+    // Inter-atomic bonding electron arcs (sigma figure-8, pi arches, ionic Bezier transfer, metallic sea, lone pairs)
+    let electronSystem: MoleculeElectronSystem | null = null;
+    if (this.renderMode !== 'spacefill' && mol.bonds.length > 0) {
+      electronSystem = buildMoleculeElectronArcs(mol, this.isLightTheme);
+      electronSystem.group.visible = this.showElectronFlow || this.renderMode === 'orbital' || mol.transitionTimer > 0.01;
+      group.add(electronSystem.group);
+    }
+
+    return {
+      group,
+      orbitals,
+      electronSystem,
+      formula: mol.formula,
+      renderMode: this.renderMode,
+      isLight: this.isLightTheme
+    };
   }
 
   public syncMolecules(): void {
@@ -495,8 +549,11 @@ export class ThreeChemistryScene {
     for (const m of this.engine.molecules) {
       aliveIds.add(m.id);
       let entry = this.molEntries.get(m.id);
-      if (!entry || entry.renderMode !== this.renderMode) {
-        if (entry) this.scene.remove(entry.group);
+      if (!entry || entry.renderMode !== this.renderMode || entry.isLight !== this.isLightTheme) {
+        if (entry) {
+          if (entry.electronSystem) disposeElectronSystem(entry.electronSystem);
+          this.scene.remove(entry.group);
+        }
         entry = this.buildMoleculeMesh(m);
         this.scene.add(entry.group);
         this.molEntries.set(m.id, entry);
@@ -517,6 +574,7 @@ export class ThreeChemistryScene {
     // Remove consumed molecules
     for (const [id, entry] of this.molEntries.entries()) {
       if (!aliveIds.has(id)) {
+        if (entry.electronSystem) disposeElectronSystem(entry.electronSystem);
         this.scene.remove(entry.group);
         this.molEntries.delete(id);
         if (this.selectedMolId === id) {
@@ -772,11 +830,24 @@ export class ThreeChemistryScene {
       }
     }
 
-    // Animate orbital rings
-    for (const entry of this.molEntries.values()) {
+    // Animate orbital rings & inter-atomic bonding electron arcs
+    const showSteady = this.showElectronFlow || this.renderMode === 'orbital';
+    const molById = new Map<number, MoleculeInstance>();
+    for (const m of this.engine.molecules) molById.set(m.id, m);
+
+    for (const [id, entry] of this.molEntries.entries()) {
       for (const orb of entry.orbitals) {
         orb.rotation.y += dt * 2.4;
         orb.rotation.z += dt * 1.1;
+      }
+      if (entry.electronSystem) {
+        const mol = molById.get(id);
+        if (mol) {
+          entry.group.updateMatrixWorld();
+          updateElectronSystem(entry.electronSystem, mol, entry.group, dt, showSteady, (wp) => {
+            this.spawnBurst(wp.x, wp.y, wp.z, 6, 'spark', '#fef08a', '#ffffff', 0.42);
+          });
+        }
       }
     }
 
@@ -891,6 +962,7 @@ export class ThreeChemistryScene {
 
   public dispose(): void {
     cancelAnimationFrame(this.animId);
+    this.clearMoleculeEntries();
     window.removeEventListener('resize', this.handleResize);
     this.controls.dispose();
     this.renderer.dispose();

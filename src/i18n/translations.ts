@@ -109,7 +109,10 @@ export const UI_TEXT = {
     close: '닫기',
     rankTitles: ['호기심 입문자', '원소 탐험가', '분자 연금술사', '마스터 화학자'],
     discoveredCount: '발견',
-    whyBtn: '원리 보기'
+    whyBtn: '원리 보기',
+    electronFlowShort: '전자 원호',
+    electronFlowTitle: '결합 전자 원호 흐름 ON/OFF',
+    replayElectronsTitle: '전자 이동 다시보기'
   },
   en: {
     appTitle: 'Chemistry 3D Lab',
@@ -183,6 +186,9 @@ export const UI_TEXT = {
     close: 'Done',
     rankTitles: ['Curious Novice', 'Element Explorer', 'Molecular Alchemist', 'Master Chemist'],
     discoveredCount: 'Found',
-    whyBtn: 'Why?'
+    whyBtn: 'Why?',
+    electronFlowShort: 'e⁻ Arcs',
+    electronFlowTitle: 'Toggle Bonding Electron Arcs',
+    replayElectronsTitle: 'Replay Electron Transfer'
   }
 } as const;

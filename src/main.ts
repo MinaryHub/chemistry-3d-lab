@@ -151,8 +151,13 @@ function mountShell(): void {
             </div>
           </div>
 
-          <!-- Minimal Top-Right Camera Buttons -->
+          <!-- Minimal Top-Right Camera & Electron Arc Controls -->
           <div class="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 flex items-center gap-1 z-10">
+            <button id="btnElectronFlow" class="h-8 px-2.5 rounded-full border border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)] backdrop-blur text-[11px] font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition-colors">
+              <span>⚛</span>
+              <span id="lblElectronFlow" class="hidden sm:inline"></span>
+            </button>
+            <button id="btnReplayElectrons" class="w-8 h-8 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs flex items-center justify-center hover:bg-[var(--secondary)] active:scale-95">✦</button>
             <button id="btnResetCam" title="Reset Camera" class="w-8 h-8 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs flex items-center justify-center hover:bg-[var(--secondary)] active:scale-95">↺</button>
             <button id="btnMobileExpand" title="Expand 3D" class="lg:hidden w-8 h-8 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs flex items-center justify-center active:scale-95">⤢</button>
           </div>
@@ -539,6 +544,15 @@ function applyLocalizedLabels(): void {
   document.getElementById('btnTheme')!.textContent = `${isLight ? '🌙' : '☀'} ${isLight ? tr.themeDark : tr.themeLight}`;
   document.getElementById('btnSnapshot')!.textContent = `📸 ${tr.snapshot}`;
   document.getElementById('btnClear')!.title = tr.clear;
+
+  const efBtn = document.getElementById('btnElectronFlow')!;
+  const efOn = scene3D ? scene3D.showElectronFlow : true;
+  document.getElementById('lblElectronFlow')!.textContent = tr.electronFlowShort;
+  efBtn.title = tr.electronFlowTitle;
+  efBtn.className = efOn
+    ? 'h-8 px-2.5 rounded-full border border-[var(--primary)] bg-[var(--primary)]/15 text-[var(--primary)] backdrop-blur text-[11px] font-semibold flex items-center gap-1 hover:opacity-90 active:scale-95 transition-colors'
+    : 'h-8 px-2.5 rounded-full border border-[var(--border)] bg-[var(--card)]/90 text-[var(--muted-foreground)] backdrop-blur text-[11px] font-medium flex items-center gap-1 hover:bg-[var(--secondary)] active:scale-95 transition-colors';
+  document.getElementById('btnReplayElectrons')!.title = tr.replayElectronsTitle;
 
   document.getElementById('lblTemp')!.textContent = tr.tempLabel;
   document.getElementById('btnTempRoom')!.textContent = tr.tempRoom;
@@ -1168,6 +1182,14 @@ function bindEvents(): void {
   });
 
   // 3D Stage & Lab Controls
+  document.getElementById('btnElectronFlow')!.addEventListener('click', () => {
+    scene3D.setElectronFlow(!scene3D.showElectronFlow);
+    applyLocalizedLabels();
+  });
+  document.getElementById('btnReplayElectrons')!.addEventListener('click', () => {
+    scene3D.replayElectronAnimation();
+    soundFx.play('crystal');
+  });
   document.getElementById('btnResetCam')!.addEventListener('click', () => scene3D.resetCamera());
   document.getElementById('btnMobileExpand')!.addEventListener('click', toggleMobileExpand3D);
   document.getElementById('btnCloseInsp')!.addEventListener('click', () => {

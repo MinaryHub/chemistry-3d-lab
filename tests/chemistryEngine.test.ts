@@ -315,4 +315,52 @@ describe('ChemistryEngine — Scientific Accuracy & Conservation of Mass', () =>
     const h2oRes = eng.evaluateReactions(true);
     expect(h2oRes?.record.enthalpyNum).toBe(-483.6);
   });
+
+  it('builds accurate 3D electron arcs for sigma, pi, VSEPR lone pairs, ionic transfer, and metallic sea', async () => {
+    const { buildMoleculeElectronArcs, disposeElectronSystem } = await import('../src/engine/electronArcs');
+    const eng = new ChemistryEngine();
+
+    // N2 triple bond -> 1 sigma + 2 orthogonal pi arcs
+    const n2 = eng.addElement('N')!;
+    const n2Sys = buildMoleculeElectronArcs(n2, false);
+    expect(n2Sys.arcs.filter(a => a.kind === 'sigma').length).toBe(1);
+    expect(n2Sys.arcs.filter(a => a.kind === 'pi').length).toBe(2);
+    disposeElectronSystem(n2Sys);
+
+    // H2O -> 2 polar sigma arcs + 2 VSEPR lone-pair lobes
+    eng.reset();
+    eng.addElement('H');
+    eng.addElement('O');
+    eng.evaluateReactions(true);
+    const h2o = eng.molecules.find(m => m.baseFormula === 'H2O')!;
+    const h2oSys = buildMoleculeElectronArcs(h2o, false);
+    expect(h2oSys.arcs.filter(a => a.kind === 'sigma').length).toBe(2);
+    expect(h2oSys.arcs.filter(a => a.kind === 'lonepair').length).toBe(2);
+    expect(Math.abs(h2oSys.arcs[0].enBias)).toBeGreaterThan(0.4);
+    disposeElectronSystem(h2oSys);
+
+    // NaCl -> one-way ionic Bezier transfer arc (cation Na -> anion Cl)
+    eng.reset();
+    eng.addElement('Na');
+    eng.addElement('Cl');
+    eng.evaluateReactions(false);
+    const nacl = eng.molecules.find(m => m.baseFormula === 'NaCl')!;
+    const naclSys = buildMoleculeElectronArcs(nacl, false);
+    expect(naclSys.arcs.length).toBeGreaterThanOrEqual(1);
+    expect(naclSys.arcs[0].kind).toBe('ionic');
+    expect(naclSys.arcs[0].oneWay).toBe(true);
+    disposeElectronSystem(naclSys);
+
+    // Bronze Cu·Sn -> metallic delocalized electron sea (3 free electron orbs)
+    eng.reset();
+    eng.addElement('Cu');
+    eng.addElement('Sn');
+    eng.temp = 1200;
+    eng.evaluateReactions(false);
+    const bronze = eng.molecules[0];
+    const bronzeSys = buildMoleculeElectronArcs(bronze, true);
+    expect(bronzeSys.arcs[0].kind).toBe('metallic');
+    expect(bronzeSys.arcs[0].orbs.length).toBe(3);
+    disposeElectronSystem(bronzeSys);
+  });
 });

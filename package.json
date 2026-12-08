@@ -1,6 +1,6 @@
 {
   "name": "chemistry-3d-lab",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "Interactive 3D Chemistry Reaction Lab Web App (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Quests, EN/KO)",
   "author": {
     "name": "MinaryHub",
