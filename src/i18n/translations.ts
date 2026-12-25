@@ -112,7 +112,16 @@ export const UI_TEXT = {
     whyBtn: '원리 보기',
     electronFlowShort: '전자 원호',
     electronFlowTitle: '결합 전자 원호 흐름 ON/OFF',
-    replayElectronsTitle: '전자 이동 다시보기'
+    replayElectronsTitle: '전자 이동 다시보기',
+    vseprLabel: 'VSEPR',
+    partialChargesLabel: '부분 전하 (δ)',
+    limitingLabel: '한계',
+    excessLabel: '과잉',
+    stoichBalanced: '당량 균형',
+    replayIn3D: '▶ 3D 재현',
+    loadQuestSetup: '🧪 준비하기',
+    resetConfirm: '한 번 더 누르면 초기화',
+    chainHintPrefix: '다음 연쇄 반응'
   },
   en: {
     appTitle: 'Chemistry 3D Lab',
@@ -189,6 +198,15 @@ export const UI_TEXT = {
     whyBtn: 'Why?',
     electronFlowShort: 'e⁻ Arcs',
     electronFlowTitle: 'Toggle Bonding Electron Arcs',
-    replayElectronsTitle: 'Replay Electron Transfer'
+    replayElectronsTitle: 'Replay Electron Transfer',
+    vseprLabel: 'VSEPR',
+    partialChargesLabel: 'Partial Charges (δ)',
+    limitingLabel: 'Limiting',
+    excessLabel: 'Excess',
+    stoichBalanced: 'Balanced',
+    replayIn3D: '▶ 3D Replay',
+    loadQuestSetup: '🧪 Load Setup',
+    resetConfirm: 'Tap again to reset',
+    chainHintPrefix: 'Chain next'
   }
 } as const;

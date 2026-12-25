@@ -355,14 +355,18 @@ function createElectronOrbs(
   return orbs;
 }
 
-const LONE_PAIR_CONFIG: Record<string, { pairs: number; electronsPerLobe: number }> = {
-  H2O: { pairs: 2, electronsPerLobe: 2 },
-  H2S: { pairs: 2, electronsPerLobe: 2 },
-  SF2: { pairs: 2, electronsPerLobe: 2 },
-  NH3: { pairs: 1, electronsPerLobe: 2 },
-  SF4: { pairs: 1, electronsPerLobe: 2 },
-  SO2: { pairs: 1, electronsPerLobe: 2 },
-  NO2: { pairs: 1, electronsPerLobe: 1 }
+type LonePairMode = 'bent2' | 'single1' | 'axial2' | 'equatorial3';
+
+const LONE_PAIR_CONFIG: Record<string, { mode: LonePairMode; pairs: number; electronsPerLobe: number }> = {
+  H2O: { mode: 'bent2', pairs: 2, electronsPerLobe: 2 },
+  H2S: { mode: 'bent2', pairs: 2, electronsPerLobe: 2 },
+  SF2: { mode: 'bent2', pairs: 2, electronsPerLobe: 2 },
+  NH3: { mode: 'single1', pairs: 1, electronsPerLobe: 2 },
+  SF4: { mode: 'single1', pairs: 1, electronsPerLobe: 2 },
+  SO2: { mode: 'single1', pairs: 1, electronsPerLobe: 2 },
+  NO2: { mode: 'single1', pairs: 1, electronsPerLobe: 1 },
+  XeF4: { mode: 'axial2', pairs: 2, electronsPerLobe: 2 },
+  XeF2: { mode: 'equatorial3', pairs: 3, electronsPerLobe: 2 }
 };
 
 export function buildMoleculeElectronArcs(
@@ -550,24 +554,54 @@ export function buildMoleculeElectronArcs(
     const antiDir = avgBond.lengthSq() > 0.001 ? avgBond.normalize().negate() : new THREE.Vector3(0, 1, 0);
     // Out-of-plane vector for splitting 2 tetrahedral lone pairs (e.g. H2O, H2S, SF2)
     const v1 = new THREE.Vector3(mol.atoms[1].lx - centerAtom.lx, mol.atoms[1].ly - centerAtom.ly, mol.atoms[1].lz - centerAtom.lz).normalize();
-    const outPlane = new THREE.Vector3().crossVectors(antiDir, v1);
+    let outPlane = new THREE.Vector3().crossVectors(antiDir, v1);
     if (outPlane.lengthSq() < 0.01) outPlane.set(0, 0, 1);
     outPlane.normalize();
     const inPlanePerp = new THREE.Vector3().crossVectors(antiDir, outPlane).normalize();
 
     const centerR = ELEMENTS[centerAtom.el]?.r ?? 0.58;
     const dirs: THREE.Vector3[] = [];
-    if (lpCfg.pairs === 1) {
+    if (lpCfg.mode === 'single1') {
       dirs.push(antiDir);
+    } else if (lpCfg.mode === 'axial2') {
+      // Square planar AX4E2 (XeF4): pick a non-collinear second ligand vector for a stable normal
+      let v2 = new THREE.Vector3(mol.atoms[2].lx - centerAtom.lx, mol.atoms[2].ly - centerAtom.ly, mol.atoms[2].lz - centerAtom.lz).normalize();
+      let normal = new THREE.Vector3().crossVectors(v1, v2);
+      if (normal.lengthSq() < 0.05) {
+        for (let i = 3; i < mol.atoms.length; i++) {
+          const cand = new THREE.Vector3(mol.atoms[i].lx - centerAtom.lx, mol.atoms[i].ly - centerAtom.ly, mol.atoms[i].lz - centerAtom.lz).normalize();
+          const c = new THREE.Vector3().crossVectors(v1, cand);
+          if (c.lengthSq() >= 0.05) {
+            v2 = cand;
+            normal = c;
+            break;
+          }
+        }
+      }
+      if (normal.lengthSq() < 0.01) normal.set(0, 1, 0);
+      normal.normalize();
+      dirs.push(normal.clone(), normal.clone().negate());
+    } else if (lpCfg.mode === 'equatorial3') {
+      // Linear AX2E3 (XeF2): 3 equatorial lone pairs 120 deg apart perpendicular to bond axis v1
+      const ref = Math.abs(v1.y) < 0.85 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+      const eq1 = new THREE.Vector3().crossVectors(v1, ref).normalize();
+      const eq2 = new THREE.Vector3().crossVectors(v1, eq1).normalize();
+      for (let k = 0; k < 3; k++) {
+        const ang = (k * 2 * Math.PI) / 3;
+        dirs.push(
+          eq1.clone().multiplyScalar(Math.cos(ang)).addScaledVector(eq2, Math.sin(ang)).normalize()
+        );
+      }
     } else {
-      // Split 2 lone pairs ±52 deg out of the molecular plane (tetrahedral sp3 geometry)
+      // bent2: split 2 lone pairs ±52 deg out of the molecular plane (tetrahedral sp3 geometry)
       const tilt = (52 * Math.PI) / 180;
       dirs.push(antiDir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(outPlane, Math.sin(tilt)).normalize());
       dirs.push(antiDir.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(outPlane, -Math.sin(tilt)).normalize());
     }
 
     dirs.forEach((lobeDir, idx) => {
-      const pA = new THREE.Vector3().crossVectors(lobeDir, inPlanePerp);
+      let pA = new THREE.Vector3().crossVectors(lobeDir, inPlanePerp);
+      if (pA.lengthSq() < 0.01) pA = new THREE.Vector3().crossVectors(lobeDir, v1);
       if (pA.lengthSq() < 0.01) pA.set(1, 0, 0);
       pA.normalize();
       const pB = new THREE.Vector3().crossVectors(lobeDir, pA).normalize();
@@ -588,7 +622,7 @@ export function buildMoleculeElectronArcs(
         tubeMesh: lpMesh,
         material: lpMat,
         orbs: lpOrbs,
-        phase: idx * 0.5,
+        phase: idx / Math.max(1, dirs.length),
         speed: 0.78,
         enBias: 0,
         oneWay: false,
@@ -611,7 +645,8 @@ export function updateElectronSystem(
   molGroup: THREE.Group,
   dt: number,
   showSteadyFlow: boolean,
-  onIonicImpact?: (worldPos: THREE.Vector3) => void
+  onIonicImpact?: (worldPos: THREE.Vector3) => void,
+  espDim = false
 ): void {
   const isForming = mol.transitionTimer > 0.01;
   const visible = showSteadyFlow || isForming;
@@ -621,7 +656,7 @@ export function updateElectronSystem(
   // Formation progress 0 -> 1 over 1.4s
   const formProg = isForming ? Math.max(0, Math.min(1, 1 - mol.transitionTimer / 1.4)) : 1;
   // Smooth fade-out if user disabled steady flow and only watching formation transition
-  const fade = showSteadyFlow ? 1.0 : Math.min(1.0, mol.transitionTimer * 2.5);
+  const fade = (showSteadyFlow ? 1.0 : Math.min(1.0, mol.transitionTimer * 2.5)) * (espDim ? 0.42 : 1.0);
   const boost = isForming ? 1.0 + Math.sin(formProg * Math.PI) * 1.35 : 1.0;
 
   for (const arc of sys.arcs) {

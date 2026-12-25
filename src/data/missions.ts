@@ -121,7 +121,8 @@ export const MISSIONS: MissionDef[] = [
     descEn: 'Force noble gas Xenon to bond with Fluorine at high temperature to form square-planar XeF₄.',
     hintKo: 'Xe 1회 + F 2회 투입 후 온도를 400°C 이상으로 높이거나 ⚡ 방전하세요.',
     hintEn: 'Add 1× Xe + 2× F and heat ≥ 400°C or trigger ⚡ Spark.',
-    targetReactionIds: ['xe_f'],
+    targetReactionIds: ['xe_f', 'xef2_to_xef4'],
+    checkCustom: ({ molecules }) => molecules.some(m => m.baseFormula === 'XeF4'),
     rewardXp: 250
   },
   {
@@ -133,7 +134,8 @@ export const MISSIONS: MissionDef[] = [
     descEn: 'Combine 1 Sulfur with 3 Fluorine molecules to build octahedral SF₆.',
     hintKo: 'S 1회, F 3회 투입하면 상온에서 즉시 완성됩니다.',
     hintEn: 'Add 1× S and 3× F at room temperature.',
-    targetReactionIds: ['s_f'],
+    targetReactionIds: ['s_f', 'sf4_to_sf6'],
+    checkCustom: ({ molecules }) => molecules.some(m => m.baseFormula === 'SF6'),
     rewardXp: 200
   },
   {

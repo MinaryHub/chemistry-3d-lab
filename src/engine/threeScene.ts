@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { ELEMENTS } from '../data/elements';
 import { MoleculeInstance, ReactionVFX, RenderMode } from '../types/chemistry';
-import { ChemistryEngine } from './chemistryEngine';
+import { ChemistryEngine, ReactionOutcome } from './chemistryEngine';
 import {
   buildMoleculeElectronArcs,
   disposeElectronSystem,
@@ -32,6 +32,28 @@ interface Shockwave3D {
   life: number;
   maxLife: number;
   maxScale: number;
+}
+
+interface CollidingReactant3D {
+  group: THREE.Group;
+  startPos: THREE.Vector3;
+  targetPos: THREE.Vector3;
+  startRot: THREE.Euler;
+  life: number;
+  maxLife: number;
+  flashFired: boolean;
+  flashColor: string;
+}
+
+interface ProductEmergence {
+  cx: number;
+  cy: number;
+  cz: number;
+  tx: number;
+  ty: number;
+  tz: number;
+  life: number;
+  maxLife: number;
 }
 
 interface MoleculeMeshEntry {
@@ -64,14 +86,18 @@ export class ThreeChemistryScene {
 
   private molEntries = new Map<number, MoleculeMeshEntry>();
   private particles: Particle3D[] = [];
+  private particlePool: THREE.Mesh[] = [];
   private bolts: Bolt3D[] = [];
   private shockwaves: Shockwave3D[] = [];
+  private collidingReactants: CollidingReactant3D[] = [];
+  private productEmergence = new Map<number, ProductEmergence>();
   private labelCache = new Map<string, THREE.CanvasTexture>();
 
   private sphereGeo = new THREE.SphereGeometry(1, 28, 22);
   private bondGeo = new THREE.CylinderGeometry(0.085, 0.085, 1, 12);
   private electronGeo = new THREE.SphereGeometry(0.09, 10, 8);
   private particleGeo = new THREE.SphereGeometry(0.16, 8, 6);
+  private shockwaveGeo = new THREE.RingGeometry(0.45, 0.62, 48);
 
   public renderMode: RenderMode = 'ballstick';
   public showElectronFlow = true;
@@ -79,6 +105,7 @@ export class ThreeChemistryScene {
   public autoRotate = true;
   public selectedMolId: number | null = null;
   private isLightTheme = false;
+  private prefersReducedMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   private shake = 0;
   private flashIntensity = 0;
   private animId = 0;
@@ -259,7 +286,28 @@ export class ThreeChemistryScene {
     this.renderer.setSize(w, h);
   };
 
+  private disposeGhostGroup(group: THREE.Group): void {
+    group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh && obj.material instanceof THREE.Material) {
+        obj.material.dispose();
+      }
+      if (obj instanceof THREE.Sprite && obj.material instanceof THREE.Material) {
+        obj.material.dispose();
+      }
+    });
+  }
+
+  private clearCollisionAnimations(): void {
+    for (const c of this.collidingReactants) {
+      this.scene.remove(c.group);
+      this.disposeGhostGroup(c.group);
+    }
+    this.collidingReactants = [];
+    this.productEmergence.clear();
+  }
+
   private clearMoleculeEntries(): void {
+    this.clearCollisionAnimations();
     this.molEntries.forEach(entry => {
       if (entry.electronSystem) disposeElectronSystem(entry.electronSystem);
       this.scene.remove(entry.group);
@@ -589,17 +637,25 @@ export class ThreeChemistryScene {
   public spawnBurst(x: number, y: number, z: number, count: number, kind: Particle3D['kind'], color1: string, color2: string, scale = 1): void {
     for (let i = 0; i < count; i++) {
       const col = Math.random() < 0.55 ? color1 : color2;
-      const mat = new THREE.MeshBasicMaterial({
-        color: col,
-        transparent: true,
-        opacity: kind === 'smoke' ? 0.35 : 0.88,
-        depthWrite: false
-      });
-      const mesh = new THREE.Mesh(this.particleGeo, mat);
+      let mesh = this.particlePool.pop();
+      if (mesh) {
+        const mat = mesh.material as THREE.MeshBasicMaterial;
+        mat.color.set(col);
+        mat.opacity = kind === 'smoke' ? 0.35 : 0.88;
+        mesh.visible = true;
+      } else {
+        const mat = new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: kind === 'smoke' ? 0.35 : 0.88,
+          depthWrite: false
+        });
+        mesh = new THREE.Mesh(this.particleGeo, mat);
+      }
       const baseScale = (kind === 'smoke' ? 2.4 + Math.random() * 2.2 : kind === 'spark' ? 0.38 + Math.random() * 0.45 : kind === 'bubble' ? 0.55 + Math.random() * 0.65 : 0.7 + Math.random() * 1.1) * scale;
       mesh.scale.setScalar(baseScale);
       mesh.position.set(x + (Math.random() - 0.5) * 0.8, y + (Math.random() - 0.5) * 0.8, z + (Math.random() - 0.5) * 0.8);
-      this.scene.add(mesh);
+      if (!mesh.parent) this.scene.add(mesh);
 
       const theta = Math.random() * Math.PI * 2;
       const phi = Math.acos(2 * Math.random() - 1);
@@ -641,8 +697,10 @@ export class ThreeChemistryScene {
   public triggerSparkVisual(): void {
     this.flashLight.color.set('#60a5fa');
     this.flashLight.position.set(0, 0, 0);
-    this.flashIntensity = 7.5;
-    this.shake = Math.max(this.shake, 0.32);
+    this.flashIntensity = this.prefersReducedMotion ? 3.75 : 7.5;
+    if (!this.prefersReducedMotion) {
+      this.shake = Math.max(this.shake, 0.32);
+    }
 
     for (let i = 0; i < 6; i++) {
       const a1 = Math.random() * Math.PI * 2;
@@ -662,17 +720,109 @@ export class ThreeChemistryScene {
     });
   }
 
+  private buildGhostMoleculeGroup(mol: MoleculeInstance): THREE.Group {
+    const group = new THREE.Group();
+    const radiusMult = this.renderMode === 'spacefill' ? 1.56 : 1.0;
+    for (const a of mol.atoms) {
+      const el = ELEMENTS[a.el];
+      const col = this.renderMode === 'esp'
+        ? this.espColor(a.partialCharge ?? 0)
+        : new THREE.Color(el?.color ?? '#94a3b8');
+      const mat = new THREE.MeshPhysicalMaterial({
+        color: col,
+        metalness: 0.15,
+        roughness: 0.3,
+        emissive: new THREE.Color('#fef08a'),
+        emissiveIntensity: 0.25,
+        transparent: true,
+        opacity: 0.92
+      });
+      const mesh = new THREE.Mesh(this.sphereGeo, mat);
+      mesh.scale.setScalar((el?.r ?? 0.6) * radiusMult);
+      mesh.position.set(a.lx, a.ly, a.lz);
+      group.add(mesh);
+    }
+    if (this.renderMode !== 'spacefill') {
+      for (const b of mol.bonds) {
+        const a1 = mol.atoms[b.a];
+        const a2 = mol.atoms[b.b];
+        if (!a1 || !a2) continue;
+        const p1 = new THREE.Vector3(a1.lx, a1.ly, a1.lz);
+        const p2 = new THREE.Vector3(a2.lx, a2.ly, a2.lz);
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        if (len < 0.05) continue;
+        const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+        const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        const mat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.8 });
+        const cyl = new THREE.Mesh(this.bondGeo, mat);
+        cyl.scale.set(0.85, len, 0.85);
+        cyl.quaternion.copy(quat);
+        cyl.position.copy(mid);
+        group.add(cyl);
+      }
+    }
+    group.position.set(mol.x, mol.y, mol.z);
+    group.rotation.set(mol.rx, mol.ry, mol.rz);
+    return group;
+  }
+
+  public triggerReactionOutcomeVFX(outcome: ReactionOutcome): void {
+    const centerVec = new THREE.Vector3(outcome.center.x, outcome.center.y, outcome.center.z);
+    const maxLife = this.prefersReducedMotion ? 0.16 : 0.36;
+
+    // Converge up to 8 consumed reactant ghosts toward the reaction center (activated complex)
+    if (outcome.consumed && outcome.consumed.length > 0 && !this.prefersReducedMotion) {
+      const ghosts = outcome.consumed.slice(0, 8);
+      for (const mol of ghosts) {
+        const g = this.buildGhostMoleculeGroup(mol);
+        this.scene.add(g);
+        this.collidingReactants.push({
+          group: g,
+          startPos: new THREE.Vector3(mol.x, mol.y, mol.z),
+          targetPos: centerVec.clone(),
+          startRot: new THREE.Euler(mol.rx, mol.ry, mol.rz),
+          life: 0,
+          maxLife,
+          flashFired: false,
+          flashColor: outcome.vfx.flashColor || outcome.vfx.color1
+        });
+      }
+    }
+
+    // Spring created products smoothly outward from the activated-complex center
+    for (const prod of outcome.created) {
+      this.productEmergence.set(prod.id, {
+        cx: outcome.center.x,
+        cy: outcome.center.y,
+        cz: outcome.center.z,
+        tx: prod.x,
+        ty: prod.y,
+        tz: prod.z,
+        life: 0,
+        maxLife: this.prefersReducedMotion ? 0.18 : 0.42
+      });
+      prod.x = outcome.center.x;
+      prod.y = outcome.center.y;
+      prod.z = outcome.center.z;
+    }
+
+    this.triggerReactionVFX(outcome.vfx, outcome.center);
+  }
+
   public triggerReactionVFX(vfx: ReactionVFX, center: { x: number; y: number; z: number }): void {
     this.flashLight.color.set(vfx.flashColor || vfx.color1);
     this.flashLight.position.set(center.x, center.y, center.z);
-    this.flashIntensity = Math.min(12, 6 * (vfx.intensity || 1));
-    this.shake = Math.max(this.shake, (vfx.shake || 5) * 0.04);
+    const fullFlash = Math.min(12, 6 * (vfx.intensity || 1));
+    this.flashIntensity = this.prefersReducedMotion ? fullFlash * 0.5 : fullFlash;
+    if (!this.prefersReducedMotion) {
+      this.shake = Math.max(this.shake, (vfx.shake || 5) * 0.04);
+    }
 
-    // Expanding 3D shockwave ring
+    // Expanding 3D shockwave ring (shared geometry)
     if (['explosion', 'lightning', 'crystal', 'neon'].includes(vfx.type)) {
-      const swGeo = new THREE.RingGeometry(0.45, 0.62, 48);
       const swMat = new THREE.MeshBasicMaterial({ color: vfx.color1, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
-      const swMesh = new THREE.Mesh(swGeo, swMat);
+      const swMesh = new THREE.Mesh(this.shockwaveGeo, swMat);
       swMesh.position.set(center.x, center.y, center.z);
       swMesh.lookAt(this.camera.position);
       this.scene.add(swMesh);
@@ -830,8 +980,65 @@ export class ThreeChemistryScene {
       }
     }
 
+    // Clear stale collision animations if chamber was reset
+    if (this.engine.molecules.length === 0 && (this.collidingReactants.length > 0 || this.productEmergence.size > 0)) {
+      this.clearCollisionAnimations();
+    }
+
+    // Animate converging reactant ghosts (activated-complex collision)
+    for (let i = this.collidingReactants.length - 1; i >= 0; i--) {
+      const c = this.collidingReactants[i];
+      c.life += dt;
+      const t = Math.min(1, c.life / c.maxLife);
+      const eased = t * t * (3 - 2 * t);
+      c.group.position.lerpVectors(c.startPos, c.targetPos, eased);
+      c.group.rotation.set(
+        c.startRot.x + eased * 1.4,
+        c.startRot.y + eased * 1.8,
+        c.startRot.z + eased * 0.9
+      );
+      const s = 1 - eased * 0.72;
+      c.group.scale.setScalar(Math.max(0.05, s));
+      if (!c.flashFired && c.life >= 0.24) {
+        c.flashFired = true;
+        this.spawnBurst(c.targetPos.x, c.targetPos.y, c.targetPos.z, 5, 'spark', c.flashColor, '#ffffff', 0.55);
+      }
+      c.group.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.material instanceof THREE.Material && 'opacity' in obj.material) {
+          (obj.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - eased);
+        }
+      });
+      if (c.life >= c.maxLife) {
+        this.scene.remove(c.group);
+        this.disposeGhostGroup(c.group);
+        this.collidingReactants.splice(i, 1);
+      }
+    }
+
+    // Spring newly created products outward from activated-complex center
+    for (const [id, em] of this.productEmergence.entries()) {
+      const mol = this.engine.molecules.find(m => m.id === id);
+      if (!mol) {
+        this.productEmergence.delete(id);
+        continue;
+      }
+      em.life += dt;
+      const t = Math.min(1, em.life / em.maxLife);
+      // Slight overshoot ease-out cubic
+      const inv = 1 - t;
+      const easeOut = 1 - inv * inv * inv;
+      const overshoot = 1 + Math.sin(t * Math.PI) * 0.14;
+      mol.x = em.cx + (em.tx - em.cx) * easeOut * overshoot;
+      mol.y = em.cy + (em.ty - em.cy) * easeOut * overshoot;
+      mol.z = em.cz + (em.tz - em.cz) * easeOut * overshoot;
+      if (em.life >= em.maxLife) {
+        this.productEmergence.delete(id);
+      }
+    }
+
     // Animate orbital rings & inter-atomic bonding electron arcs
     const showSteady = this.showElectronFlow || this.renderMode === 'orbital';
+    const espDim = this.renderMode === 'esp';
     const molById = new Map<number, MoleculeInstance>();
     for (const m of this.engine.molecules) molById.set(m.id, m);
 
@@ -846,18 +1053,23 @@ export class ThreeChemistryScene {
           entry.group.updateMatrixWorld();
           updateElectronSystem(entry.electronSystem, mol, entry.group, dt, showSteady, (wp) => {
             this.spawnBurst(wp.x, wp.y, wp.z, 6, 'spark', '#fef08a', '#ffffff', 0.42);
-          });
+          }, espDim);
         }
       }
     }
 
-    // Update particles
+    // Update particles (pooled reuse up to 160 meshes)
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life += dt;
       if (p.life >= p.maxLife) {
-        this.scene.remove(p.mesh);
-        (p.mesh.material as THREE.Material).dispose();
+        if (this.particlePool.length < 160) {
+          p.mesh.visible = false;
+          this.particlePool.push(p.mesh);
+        } else {
+          this.scene.remove(p.mesh);
+          (p.mesh.material as THREE.Material).dispose();
+        }
         this.particles.splice(i, 1);
         continue;
       }
@@ -889,13 +1101,12 @@ export class ThreeChemistryScene {
       (b.line.material as THREE.LineBasicMaterial).opacity = 1 - b.life / b.maxLife;
     }
 
-    // Update shockwaves
+    // Update shockwaves (keep shared shockwaveGeo alive)
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const sw = this.shockwaves[i];
       sw.life += dt;
       if (sw.life >= sw.maxLife) {
         this.scene.remove(sw.mesh);
-        sw.mesh.geometry.dispose();
         (sw.mesh.material as THREE.Material).dispose();
         this.shockwaves.splice(i, 1);
         continue;
@@ -942,7 +1153,7 @@ export class ThreeChemistryScene {
 
     this.controls.update();
 
-    if (this.shake > 0.01) {
+    if (this.shake > 0.01 && !this.prefersReducedMotion) {
       const ox = (Math.random() - 0.5) * this.shake;
       const oy = (Math.random() - 0.5) * this.shake;
       this.camera.position.x += ox;
@@ -963,6 +1174,21 @@ export class ThreeChemistryScene {
   public dispose(): void {
     cancelAnimationFrame(this.animId);
     this.clearMoleculeEntries();
+    for (const p of this.particles) {
+      this.scene.remove(p.mesh);
+      (p.mesh.material as THREE.Material).dispose();
+    }
+    this.particles = [];
+    for (const m of this.particlePool) {
+      this.scene.remove(m);
+      (m.material as THREE.Material).dispose();
+    }
+    this.particlePool = [];
+    this.shockwaveGeo.dispose();
+    this.particleGeo.dispose();
+    this.sphereGeo.dispose();
+    this.bondGeo.dispose();
+    this.electronGeo.dispose();
     window.removeEventListener('resize', this.handleResize);
     this.controls.dispose();
     this.renderer.dispose();

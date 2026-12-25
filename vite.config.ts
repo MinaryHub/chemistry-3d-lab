@@ -15,10 +15,13 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: false,
     target: 'es2020',
+    chunkSizeWarningLimit: 550,
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ['three']
+        manualChunks(id) {
+          if (id.includes('node_modules/three/examples')) return 'three-addons';
+          if (id.includes('node_modules/three')) return 'three';
+          if (id.includes('/src/data/')) return 'chemistry-data';
         }
       }
     }

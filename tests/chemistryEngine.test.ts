@@ -364,3 +364,140 @@ describe('ChemistryEngine — Scientific Accuracy & Conservation of Mass', () =>
     disposeElectronSystem(bronzeSys);
   });
 });
+
+describe('ChemistryEngine — v2.4.0 Cascades, Consumption, VSEPR & Replay', () => {
+  it('supports stepwise cascades SF2 -> SF4 -> SF6 and XeF2 -> XeF4', () => {
+    const eng = new ChemistryEngine();
+    eng.addElement('S');
+    eng.addElement('F'); // SF2
+    expect(eng.evaluateReactions(false)?.record.id).toBe('s_f2');
+    expect(eng.molecules[0].baseFormula).toBe('SF2');
+
+    eng.addElement('F'); // + F2 -> SF4
+    expect(eng.evaluateReactions(false)?.record.id).toBe('sf2_to_sf4');
+    expect(eng.molecules[0].baseFormula).toBe('SF4');
+
+    eng.addElement('F'); // + F2 -> SF6
+    expect(eng.evaluateReactions(false)?.record.id).toBe('sf4_to_sf6');
+    expect(eng.molecules[0].baseFormula).toBe('SF6');
+
+    eng.reset();
+    eng.temp = 450;
+    eng.addElement('Xe');
+    eng.addElement('F'); // XeF2
+    expect(eng.evaluateReactions(false)?.record.id).toBe('xe_f2');
+    expect(eng.molecules[0].baseFormula).toBe('XeF2');
+
+    eng.addElement('F'); // + F2 -> XeF4
+    expect(eng.evaluateReactions(false)?.record.id).toBe('xef2_to_xef4');
+    expect(eng.molecules[0].baseFormula).toBe('XeF4');
+  });
+
+  it('supports stepwise cascades CO -> CO2 and FeO -> Fe2O3', () => {
+    const eng = new ChemistryEngine();
+    // Create CO directly via molecule spec to verify co_to_co2 oxidation
+    eng.molecules.push(eng.createMolecule({
+      formula: 'CO',
+      baseFormula: 'CO',
+      nameKo: '일산화 탄소',
+      nameEn: 'Carbon Monoxide',
+      atoms: [
+        { el: 'C', lx: -0.56, ly: 0, lz: 0, charge: '' },
+        { el: 'O', lx: 0.56, ly: 0, lz: 0, charge: '' }
+      ],
+      bonds: [{ a: 0, b: 1, order: 3, style: 'covalent' }]
+    }));
+    eng.addElement('O'); // O2 -> 2 CO + O2 -> 2 CO2
+    eng.molecules.push(eng.createMolecule({
+      formula: 'CO',
+      baseFormula: 'CO',
+      nameKo: '일산화 탄소',
+      nameEn: 'Carbon Monoxide',
+      atoms: [
+        { el: 'C', lx: -0.56, ly: 0, lz: 0, charge: '' },
+        { el: 'O', lx: 0.56, ly: 0, lz: 0, charge: '' }
+      ],
+      bonds: [{ a: 0, b: 1, order: 3, style: 'covalent' }]
+    }));
+    eng.temp = 450;
+    const coRes = eng.evaluateReactions(true);
+    expect(coRes?.record.id).toBe('co_to_co2');
+    expect(eng.molecules.filter(m => m.baseFormula === 'CO2').length).toBe(2);
+
+    // FeO -> Fe2O3 (4 FeO + O2 -> 2 Fe2O3)
+    eng.reset();
+    for (let i = 0; i < 4; i++) {
+      eng.molecules.push(eng.createMolecule({
+        formula: 'FeO',
+        baseFormula: 'FeO',
+        nameKo: '산화철(II)',
+        nameEn: 'Iron(II) Oxide',
+        atoms: [
+          { el: 'Fe', lx: -0.6, ly: 0, lz: 0, charge: '²⁺' },
+          { el: 'O', lx: 0.6, ly: 0, lz: 0, charge: '²⁻' }
+        ],
+        bonds: [{ a: 0, b: 1, order: 1, style: 'ionic' }]
+      }));
+    }
+    eng.addElement('O'); // O2
+    eng.temp = 550;
+    const feRes = eng.evaluateReactions(true);
+    expect(feRes?.record.id).toBe('feo_to_fe2o3');
+    expect(eng.molecules.filter(m => m.baseFormula === 'Fe2O3').length).toBe(2);
+  });
+
+  it('removeOneFormula deletes only a single instance and ReactionOutcome includes consumed snapshots', () => {
+    const eng = new ChemistryEngine();
+    eng.addElement('H');
+    eng.addElement('H');
+    eng.addElement('O');
+    expect(eng.molecules.filter(m => m.formula === 'H₂').length).toBe(2);
+    eng.removeOneFormula('H₂');
+    expect(eng.molecules.filter(m => m.formula === 'H₂').length).toBe(1);
+
+    const outcome = eng.evaluateReactions(true);
+    expect(outcome).not.toBeNull();
+    expect(outcome!.consumed.length).toBeGreaterThanOrEqual(2);
+    expect(outcome!.consumed.every(m => m.atoms.length > 0)).toBe(true);
+  });
+
+  it('generates AX4E2 axial lone pairs for XeF4, AX2E3 equatorial lone pairs for XeF2, and VSEPR labels', async () => {
+    const { buildMoleculeElectronArcs, disposeElectronSystem } = await import('../src/engine/electronArcs');
+    const { inferVseprSymbol } = await import('../src/ui/inspector');
+    const eng = new ChemistryEngine();
+
+    eng.temp = 450;
+    eng.addElement('Xe');
+    eng.addElement('F');
+    eng.addElement('F');
+    eng.evaluateReactions(false);
+    const xef4 = eng.molecules.find(m => m.baseFormula === 'XeF4')!;
+    expect(inferVseprSymbol(xef4)).toBe('AX₄E₂');
+    const xef4Sys = buildMoleculeElectronArcs(xef4, false);
+    expect(xef4Sys.arcs.filter(a => a.kind === 'lonepair').length).toBe(2);
+    disposeElectronSystem(xef4Sys);
+
+    eng.reset();
+    eng.temp = 450;
+    eng.addElement('Xe');
+    eng.addElement('F');
+    eng.evaluateReactions(false);
+    const xef2 = eng.molecules.find(m => m.baseFormula === 'XeF2')!;
+    expect(inferVseprSymbol(xef2)).toBe('AX₂E₃');
+    const xef2Sys = buildMoleculeElectronArcs(xef2, false);
+    expect(xef2Sys.arcs.filter(a => a.kind === 'lonepair').length).toBe(3);
+    disposeElectronSystem(xef2Sys);
+  });
+
+  it('resolves 3D replay recipes for static, override, dynamic halide, alloy, plasma, and multi-stage IDs', async () => {
+    const { getReplayRecipeForReaction } = await import('../src/data/reactions');
+    expect(getReplayRecipeForReaction('n_o')?.length).toBe(1);
+    expect(getReplayRecipeForReaction('xe_f2')?.length).toBe(1);
+    expect(getReplayRecipeForReaction('f_si')?.[0].items).toEqual(['Si', 'F', 'F']);
+    expect(getReplayRecipeForReaction('cl_al')?.[0].items).toEqual(['Al', 'Cl', 'Cl']);
+    expect(getReplayRecipeForReaction('alloy_Cu_Sn')?.[0].temp).toBe(1200);
+    expect(getReplayRecipeForReaction('plasma_ne')?.[0].spark).toBe(true);
+    expect(getReplayRecipeForReaction('hcl_naoh')?.length).toBe(2);
+    expect(getReplayRecipeForReaction('ch4_burn')?.length).toBe(2);
+  });
+});

@@ -16,6 +16,19 @@ export interface ReactionOutcome {
   vfx: ReactionVFX;
   center: { x: number; y: number; z: number };
   created: MoleculeInstance[];
+  consumed: MoleculeInstance[];
+}
+
+function normalizeSubscripts(s: string): string {
+  return s.replace(/[₀-₉]/g, d => String(d.charCodeAt(0) - 0x2080));
+}
+
+function cloneMoleculeSnapshot(m: MoleculeInstance): MoleculeInstance {
+  return {
+    ...m,
+    atoms: m.atoms.map(a => ({ ...a })),
+    bonds: m.bonds.map(b => ({ ...b }))
+  };
 }
 
 export interface PendingHint {
@@ -137,6 +150,15 @@ export class ChemistryEngine {
     this.molecules = this.molecules.filter(m => m.formula !== formula);
   }
 
+  public removeOneFormula(formula: string): void {
+    for (let i = this.molecules.length - 1; i >= 0; i--) {
+      if (this.molecules[i].formula === formula) {
+        this.molecules.splice(i, 1);
+        return;
+      }
+    }
+  }
+
   public getRawElementCounts(): Record<string, number> {
     const counts: Record<string, number> = {};
     for (const m of this.molecules) {
@@ -149,7 +171,7 @@ export class ChemistryEngine {
   public getMoleculeFormulaCounts(): Record<string, number> {
     const counts: Record<string, number> = {};
     for (const m of this.molecules) {
-      const key = m.baseFormula.replace(/₂/g, '2').replace(/₃/g, '3').replace(/₄/g, '4');
+      const key = normalizeSubscripts(m.baseFormula);
       counts[key] = (counts[key] ?? 0) + 1;
     }
     return counts;
@@ -204,7 +226,21 @@ export class ChemistryEngine {
       'H,S': { H: 2, S: 1 },
       'Ag,S': { Ag: 2, S: 1 },
       'Li,O': { Li: 2, O: 1 },
-      'K,O': { K: 1, O: 2 }
+      'K,O': { K: 1, O: 2 },
+      'Na,O': { Na: 2, O: 2 },
+      'Cl,Na': { Na: 1, Cl: 1 },
+      'Cl,K': { K: 1, Cl: 1 },
+      'Cl,Li': { Li: 1, Cl: 1 },
+      'Cl,H': { H: 1, Cl: 1 },
+      'F,H': { H: 1, F: 1 },
+      'Br,H': { H: 1, Br: 1 },
+      'Mg,O': { Mg: 1, O: 1 },
+      'Ca,O': { Ca: 1, O: 1 },
+      'Ba,O': { Ba: 1, O: 1 },
+      'Cu,O': { Cu: 1, O: 1 },
+      'Fe,S': { Fe: 1, S: 1 },
+      'Ag,Cl': { Ag: 1, Cl: 1 },
+      'Ag,I': { Ag: 1, I: 1 }
     };
     const sortedPair = keys.length >= 2 ? [keys[0], keys[1]].sort().join(',') : '';
     const coeffs = RATIO_MAP[sortedPair];
@@ -221,14 +257,16 @@ export class ChemistryEngine {
     }));
   }
 
-  private consumeRawElements(usedMap: Record<string, number>): { x: number; y: number; z: number } {
+  private consumeRawElements(usedMap: Record<string, number>): { center: { x: number; y: number; z: number }; consumed: MoleculeInstance[] } {
     let cx = 0, cy = 0, cz = 0, moved = 0;
     const need = { ...usedMap };
     const kept: MoleculeInstance[] = [];
+    const consumed: MoleculeInstance[] = [];
 
     for (const m of this.molecules) {
       if (m.isRawElement && m.rawEl && (need[m.rawEl] ?? 0) > 0) {
         cx += m.x; cy += m.y; cz += m.z; moved++;
+        consumed.push(cloneMoleculeSnapshot(m));
         const avail = m.atoms.length;
         if (avail <= need[m.rawEl]) {
           need[m.rawEl] -= avail;
@@ -256,24 +294,28 @@ export class ChemistryEngine {
     }
 
     this.molecules = kept;
-    return moved > 0 ? { x: cx / moved, y: cy / moved, z: cz / moved } : { x: 0, y: 0, z: 0 };
+    const center = moved > 0 ? { x: cx / moved, y: cy / moved, z: cz / moved } : { x: 0, y: 0, z: 0 };
+    return { center, consumed };
   }
 
-  private consumeNamedMolecules(reqMap: Record<string, number>): { x: number; y: number; z: number } {
+  private consumeNamedMolecules(reqMap: Record<string, number>): { center: { x: number; y: number; z: number }; consumed: MoleculeInstance[] } {
     let cx = 0, cy = 0, cz = 0, total = 0;
     const need = { ...reqMap };
     const kept: MoleculeInstance[] = [];
+    const consumed: MoleculeInstance[] = [];
     for (const m of this.molecules) {
-      const key = m.baseFormula.replace(/₂/g, '2').replace(/₃/g, '3').replace(/₄/g, '4');
+      const key = normalizeSubscripts(m.baseFormula);
       if ((need[key] ?? 0) > 0) {
         need[key]--;
         cx += m.x; cy += m.y; cz += m.z; total++;
+        consumed.push(cloneMoleculeSnapshot(m));
         continue;
       }
       kept.push(m);
     }
     this.molecules = kept;
-    return total > 0 ? { x: cx / total, y: cy / total, z: cz / total } : { x: 0, y: 0, z: 0 };
+    const center = total > 0 ? { x: cx / total, y: cy / total, z: cz / total } : { x: 0, y: 0, z: 0 };
+    return { center, consumed };
   }
 
   public mergeIonicCrystals(): boolean {
@@ -416,7 +458,8 @@ export class ChemistryEngine {
           record: rec,
           vfx: { type: 'neon', color1: glowColor, color2: '#ffffff', flashColor: glowColor, intensity: 1.4, shake: 4 },
           center: { x: 0, y: 0, z: 0 },
-          created: []
+          created: [],
+          consumed: []
         };
       }
     }
@@ -435,7 +478,7 @@ export class ChemistryEngine {
         if (!hasAll) continue;
         if (!this.canSatisfyConditions(rx, isSpark)) continue;
 
-        const center = this.consumeNamedMolecules(rx.consumeMolecules);
+        const { center, consumed } = this.consumeNamedMolecules(rx.consumeMolecules);
         const specs = rx.buildMoleculeProducts(2);
         const created: MoleculeInstance[] = [];
 
@@ -452,7 +495,7 @@ export class ChemistryEngine {
         this.mergeIonicCrystals();
         const rec = this.toRecord(rx);
         this.lastReaction = rec;
-        return { record: rec, vfx: rx.vfx, center, created };
+        return { record: rec, vfx: rx.vfx, center, created, consumed };
       }
 
       // B. Dynamic reactions (Metal + F / Metal + Cl)
@@ -463,7 +506,7 @@ export class ChemistryEngine {
         const built = rx.buildDynamic(matched, rawCounts);
         if (!built || built.products.length === 0) continue;
 
-        const center = this.consumeRawElements(built.used);
+        const { center, consumed } = this.consumeRawElements(built.used);
         const created: MoleculeInstance[] = [];
         built.products.forEach((p, idx) => {
           const mol = this.createMolecule(p, center.x + (idx - 0.5) * 1.6, center.y, center.z);
@@ -489,7 +532,7 @@ export class ChemistryEngine {
           explainEn: built.overrideExplainEn
         });
         this.lastReaction = rec;
-        return { record: rec, vfx: rx.vfx, center, created };
+        return { record: rec, vfx: rx.vfx, center, created, consumed };
       }
 
       // C. Elemental reactions
@@ -500,7 +543,7 @@ export class ChemistryEngine {
         const built = rx.buildProducts(rawCounts);
         if (!built || built.products.length === 0) continue;
 
-        const center = this.consumeRawElements(built.used);
+        const { center, consumed } = this.consumeRawElements(built.used);
         const created: MoleculeInstance[] = [];
         built.products.forEach((p, idx) => {
           const ang = (idx / Math.max(1, built.products.length)) * Math.PI * 2;
@@ -528,7 +571,7 @@ export class ChemistryEngine {
           explainEn: built.overrideExplainEn
         });
         this.lastReaction = rec;
-        return { record: rec, vfx: rx.vfx, center, created };
+        return { record: rec, vfx: rx.vfx, center, created, consumed };
       }
     }
 
@@ -539,7 +582,7 @@ export class ChemistryEngine {
       const [mA, mB] = pair;
       const alloyKey = `${mA}_${mB}`;
       const named = ALLOY_NAMES[alloyKey];
-      const center = this.consumeRawElements({ [mA]: 1, [mB]: 1 });
+      const { center, consumed } = this.consumeRawElements({ [mA]: 1, [mB]: 1 });
       const alloyMol = this.createMolecule({
         formula: named ? `${mA}·${mB}` : `${mA}·${mB} 합금`,
         baseFormula: `${mA}_${mB}`,
@@ -579,7 +622,8 @@ export class ChemistryEngine {
         record: rec,
         vfx: { type: 'flame', color1: '#f97316', color2: '#fde047', flashColor: '#fb923c', intensity: 1.2, shake: 5 },
         center,
-        created: [alloyMol]
+        created: [alloyMol],
+        consumed
       };
     }
 
