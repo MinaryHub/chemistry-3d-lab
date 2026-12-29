@@ -1,4 +1,13 @@
-export type SoundKind = 'drop' | 'spark' | 'explosion' | 'crystal' | 'flame' | 'bubbles' | 'mission';
+export type SoundKind =
+  | 'drop'
+  | 'spark'
+  | 'explosion'
+  | 'crystal'
+  | 'flame'
+  | 'bubbles'
+  | 'mission'
+  | 'levelup'
+  | 'puzzleClear';
 
 class SoundAndHaptics {
   private ctx: AudioContext | null = null;
@@ -28,9 +37,32 @@ class SoundAndHaptics {
     }
   }
 
+  public playCombo(comboCount: number): void {
+    this.triggerHaptic(comboCount >= 3 ? 'medium' : 'light');
+    const ctx = this.ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Step pitch upward with combo multiplier (up to +7 semitones)
+    const semitones = Math.min(7, Math.max(0, comboCount - 1) * 2);
+    const mult = Math.pow(2, semitones / 12);
+    const notes = [587.33 * mult, 783.99 * mult, 1174.66 * mult];
+    notes.forEach((f, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      const t0 = now + idx * 0.045;
+      osc.frequency.setValueAtTime(f, t0);
+      gain.gain.setValueAtTime(0.085, t0);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.3);
+    });
+  }
+
   public play(kind: SoundKind): void {
-    if (kind === 'explosion') this.triggerHaptic('heavy');
-    else if (kind === 'spark' || kind === 'crystal') this.triggerHaptic('medium');
+    if (kind === 'explosion' || kind === 'levelup') this.triggerHaptic('heavy');
+    else if (kind === 'spark' || kind === 'crystal' || kind === 'puzzleClear') this.triggerHaptic('medium');
     else if (kind === 'drop') this.triggerHaptic('light');
 
     const ctx = this.ensureCtx();
@@ -90,6 +122,35 @@ class SoundAndHaptics {
       g2.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
       src.connect(flt).connect(g2).connect(ctx.destination);
       src.start(now);
+    } else if (kind === 'levelup') {
+      // Triumphant 5-note major9 fanfare
+      const freqs = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === freqs.length - 1 ? 'triangle' : 'sine';
+        const t0 = now + idx * 0.068;
+        osc.frequency.setValueAtTime(f, t0);
+        gain.gain.setValueAtTime(0.095, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.58);
+      });
+    } else if (kind === 'puzzleClear') {
+      const freqs = [659.25, 880, 1174.66, 1567.98];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t0 = now + idx * 0.05;
+        osc.frequency.setValueAtTime(f, t0);
+        gain.gain.setValueAtTime(0.085, t0);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.42);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.45);
+      });
     } else if (kind === 'crystal' || kind === 'mission') {
       const freqs = kind === 'mission' ? [523, 659, 784, 1047] : [660, 880, 1320];
       freqs.forEach((f, idx) => {

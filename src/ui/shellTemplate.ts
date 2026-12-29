@@ -1,25 +1,29 @@
 export function buildAppShellHTML(appVersion: string, appBuild: number): string {
   return `
-    <!-- Clean, Minimal Header (3 Focused Controls) -->
-    <header class="safe-top shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">3D</div>
+    <!-- Clean, Minimal Header -->
+    <header class="safe-top shrink-0 border-b border-[var(--border)] bg-[var(--card)] px-2.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-1.5 sm:gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-[11px] sm:text-xs shrink-0 shadow-sm">3D</div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <h1 id="hdrTitle" class="text-sm sm:text-base font-bold tracking-tight truncate"></h1>
+          <div class="flex items-center gap-1 sm:gap-1.5 min-w-0">
+            <h1 id="hdrTitle" class="text-[13px] sm:text-base font-bold tracking-tight truncate"></h1>
             <span class="px-1.5 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] border border-[var(--primary)]/30 text-[10px] sm:text-[11px] font-mono font-semibold shrink-0">v${appVersion}</span>
           </div>
           <p id="hdrSub" class="text-xs text-[var(--muted-foreground)] hidden sm:block truncate"></p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btnSurprise" aria-label="Random Experiment" class="px-2 sm:px-3 py-1.5 rounded-full bg-[var(--secondary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] border border-[var(--border)] text-xs font-semibold transition-colors flex items-center gap-1 active:scale-95">
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btnChallenge" aria-label="Challenge Mode" class="h-7 sm:h-auto px-2 sm:px-3 sm:py-1.5 rounded-full bg-amber-500/15 text-amber-400 hover:bg-amber-500 hover:text-slate-950 border border-amber-400/40 text-xs font-bold transition-colors flex items-center justify-center gap-1 active:scale-95">
+          <span>🎮</span>
+          <span id="lblChallenge" class="hidden sm:inline"></span>
+        </button>
+        <button id="btnSurprise" aria-label="Random Experiment" class="h-7 sm:h-auto px-2 sm:px-3 sm:py-1.5 rounded-full bg-[var(--secondary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] border border-[var(--border)] text-xs font-semibold transition-colors flex items-center justify-center gap-1 active:scale-95">
           <span>🎲</span>
           <span id="lblSurprise" class="hidden sm:inline"></span>
         </button>
-        <button id="btnLang" aria-label="Switch Language" class="px-2.5 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs font-mono font-semibold active:scale-95">한글</button>
-        <button id="btnSettings" aria-label="Lab Settings" class="w-8 h-8 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-sm flex items-center justify-center active:scale-95">⚙</button>
+        <button id="btnLang" aria-label="Switch Language" class="h-7 sm:h-auto px-2 sm:px-2.5 sm:py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-[11px] sm:text-xs font-mono font-semibold flex items-center justify-center active:scale-95">한글</button>
+        <button id="btnSettings" aria-label="Lab Settings" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--secondary)] text-xs sm:text-sm flex items-center justify-center active:scale-95">⚙</button>
       </div>
     </header>
 
@@ -33,13 +37,33 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
         <div class="px-3 py-1.5 border-b border-[var(--border)] flex flex-col gap-1 text-xs shrink-0 min-h-[36px]">
           <div class="flex items-center justify-between gap-2">
             <div id="chamberChips" class="flex items-center gap-1.5 flex-nowrap lg:flex-wrap overflow-x-auto no-scrollbar min-w-0"></div>
-            <span id="discoveryPill" class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[11px] font-mono font-semibold text-[var(--primary)] shrink-0"></span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="comboPill" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-[11px] font-mono font-extrabold text-amber-400 animate-pop"></span>
+              <span id="discoveryPill" class="px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[11px] font-mono font-semibold text-[var(--primary)]"></span>
+            </div>
           </div>
           <div id="stoichStrip" class="hidden flex items-center gap-1.5 flex-wrap text-[10px] font-mono"></div>
         </div>
 
+        <!-- Active Challenge Target HUD Bar (Shown only during Puzzle / Daily / 60s Rush) -->
+        <div id="challengeHud" class="hidden px-2.5 sm:px-3.5 py-2 border-b border-amber-400/40 bg-amber-500/10 text-xs shrink-0 animate-pop">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="chalModeBadge" class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-mono text-[10px] font-extrabold shrink-0"></span>
+              <span class="font-mono font-extrabold text-sm sm:text-base text-amber-400 truncate" id="chalTargetFormula"></span>
+              <span id="chalStatPill" class="px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--card)] font-mono text-[11px] font-semibold shrink-0"></span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="btnChalHint" class="px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[11px] font-semibold active:scale-95"></button>
+              <button id="btnChalSkip" class="hidden px-2 py-1 rounded-full border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)] text-[11px] font-semibold active:scale-95"></button>
+              <button id="btnChalExit" class="px-2 py-1 rounded-full border border-[var(--error)]/40 bg-[var(--error)]/10 text-[var(--error)] hover:bg-[var(--error)] hover:text-white text-[11px] font-semibold active:scale-95">✕</button>
+            </div>
+          </div>
+          <div id="chalClueText" class="text-[11px] text-[var(--foreground)]/90 mt-1 leading-snug"></div>
+        </div>
+
         <!-- Three.js WebGL 3D Stage -->
-        <div id="canvasWrap" class="relative flex-1 min-h-[160px] lg:min-h-[480px] overflow-hidden studio-backdrop">
+        <div id="canvasWrap" class="relative flex-1 min-h-[150px] lg:min-h-[480px] overflow-hidden studio-backdrop">
           <!-- Minimal Top-Left Status Pills -->
           <div class="pointer-events-none absolute top-2.5 left-2.5 sm:top-3 sm:left-3 flex flex-wrap items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs z-10 max-w-[54%] sm:max-w-[65%]">
             <div id="tempBadge" class="px-2.5 py-0.5 sm:py-1 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur font-mono font-medium"></div>
@@ -48,6 +72,9 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
               <span id="phText">pH 7.0</span>
             </div>
           </div>
+
+          <!-- Floating +XP / Combo / Level-Up Callout Layer -->
+          <div id="xpFloatLayer" class="pointer-events-none absolute top-11 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1.5"></div>
 
           <!-- Minimal Top-Right Camera & Electron Arc Controls -->
           <div class="absolute top-2.5 right-2.5 sm:top-3 sm:right-3 flex items-center gap-1 z-10">
@@ -60,7 +87,7 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
             <button id="btnMobileExpand" aria-label="Expand 3D View" title="Expand 3D" class="lg:hidden w-8 h-8 rounded-full border border-[var(--border)] bg-[var(--card)]/90 backdrop-blur text-xs flex items-center justify-center active:scale-95">⤢</button>
           </div>
 
-          <!-- 3D Molecule Click Inspector (Appears when clicking any 3D molecule or chip label) -->
+          <!-- 3D Molecule Click Inspector -->
           <div id="molInspector" class="hidden absolute inset-x-2.5 bottom-2.5 sm:inset-auto sm:top-14 sm:right-3 sm:w-64 rounded-xl border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur p-3 shadow-lg text-xs z-30 animate-pop space-y-2">
             <div class="flex items-start justify-between gap-2">
               <div class="flex items-baseline gap-2 sm:block">
@@ -98,7 +125,7 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
             </div>
           </div>
 
-          <!-- Compact Dismissible Discovery / Prompt Toast -->
+          <!-- Compact Dismissible Discovery / Victory Toast -->
           <div id="chamberBanner" class="hidden absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-3 sm:left-3 sm:right-auto sm:max-w-md rounded-2xl border border-[var(--border)] bg-[var(--card)]/95 backdrop-blur px-3.5 py-2.5 shadow-lg z-20 animate-pop">
             <div class="flex items-center justify-between gap-2.5">
               <div class="min-w-0 flex-1">
@@ -164,6 +191,24 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
 
         <!-- TAB 1: MIX -->
         <div id="tab-mix" class="tab-panel flex-1 overflow-y-auto thin-scroll p-3 space-y-3">
+          <!-- Compact 3-Button Challenge Arcade Strip -->
+          <div id="arcadeStrip" class="grid grid-cols-3 gap-1.5 text-[10.5px] sm:text-[11px] font-semibold">
+            <button id="btnQuickPuzzles" class="py-1.5 px-1.5 sm:px-2 rounded-xl border border-amber-400/35 bg-amber-500/10 hover:bg-amber-500/20 text-amber-400 flex items-center justify-center gap-1 truncate active:scale-95">
+              <span>🎯</span>
+              <span id="lblQuickPuzzles" class="truncate"></span>
+            </button>
+            <button id="btnQuickRush" class="py-1.5 px-1.5 sm:px-2 rounded-xl border border-purple-400/35 bg-purple-500/10 hover:bg-purple-500/20 text-purple-400 flex items-center justify-center gap-1 truncate active:scale-95">
+              <span>⏱</span>
+              <span id="lblQuickRush" class="truncate"></span>
+            </button>
+            <button id="btnQuickDaily" class="py-1.5 px-1.5 sm:px-2 rounded-xl border border-emerald-400/35 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 flex items-center justify-center gap-1 truncate active:scale-95">
+              <span>📅</span>
+              <span id="lblQuickDaily" class="truncate"></span>
+            </button>
+          </div>
+
+          <div id="activeChallengeNote" class="hidden rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-300 leading-snug"></div>
+
           <div id="comboHintBox" class="hidden rounded-xl border border-[var(--primary)]/30 bg-[var(--primary)]/10 px-3 py-2 text-xs space-y-1.5 animate-pop">
             <div class="flex items-center gap-1.5 font-semibold text-[var(--primary)]">
               <span>💡</span>
@@ -172,7 +217,7 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
             <div id="comboHintPills" class="flex flex-wrap gap-1.5"></div>
           </div>
 
-          <div class="space-y-1.5">
+          <div id="presetsBlock" class="space-y-1.5">
             <h2 id="lblPresetsTitle" class="text-xs font-semibold text-[var(--muted-foreground)]"></h2>
             <div id="presetList" class="flex flex-nowrap lg:flex-wrap gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
           </div>
@@ -212,8 +257,11 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
             <div class="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <div id="rxCategory" class="text-[11px] font-medium text-[var(--muted-foreground)]"></div>
-                  <h2 id="rxTitle" class="text-sm sm:text-base font-bold mt-0.5"></h2>
+                  <div class="flex items-center gap-1.5">
+                    <span id="rxRarityBadge" class="px-2 py-0.5 rounded-full border text-[10px] font-mono font-bold"></span>
+                    <span id="rxCategory" class="text-[11px] font-medium text-[var(--muted-foreground)]"></span>
+                  </div>
+                  <h2 id="rxTitle" class="text-sm sm:text-base font-bold mt-1"></h2>
                 </div>
                 <span id="rxEnthalpyBadge" class="shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border border-[var(--border)]"></span>
               </div>
@@ -252,31 +300,44 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
           </div>
         </div>
 
-        <!-- TAB 3: QUESTS & CODEX -->
+        <!-- TAB 3: QUESTS, ACHIEVEMENTS & RARITY CODEX -->
         <div id="tab-quests" class="tab-panel hidden flex-1 overflow-y-auto thin-scroll p-3 space-y-4">
-          <div class="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2">
+          <div class="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-3.5 space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <div id="rankLabel" class="text-sm font-bold"></div>
                 <div id="rankStats" class="text-[11px] text-[var(--muted-foreground)] font-mono mt-0.5"></div>
               </div>
-              <span id="rankXpBadge" class="px-2.5 py-1 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-mono text-xs font-bold"></span>
+              <span id="rankXpBadge" class="px-2.5 py-1 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] font-mono text-xs font-bold shrink-0"></span>
             </div>
             <div class="w-full h-2 rounded-full bg-[var(--secondary)] overflow-hidden">
               <div id="rankProgBar" class="h-full bg-[var(--success)] transition-all duration-300" style="width:0%"></div>
             </div>
+            <div id="gameStatsRow" class="grid grid-cols-4 gap-1.5 pt-1 text-[10px] font-mono text-center"></div>
           </div>
 
+          <!-- 12 Achievement Badges -->
           <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 id="lblBadgesTitle" class="text-xs font-bold text-[var(--muted-foreground)]"></h3>
+              <span id="badgeCountPill" class="text-[11px] font-mono text-[var(--primary)] font-semibold"></span>
+            </div>
+            <div id="badgeGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5"></div>
+          </div>
+
+          <!-- 12 Guided Quests -->
+          <div class="space-y-2 pt-2 border-t border-[var(--border)]">
             <h3 id="lblQuestsTitle" class="text-xs font-bold text-[var(--muted-foreground)]"></h3>
             <div id="missionList" class="space-y-2"></div>
           </div>
 
+          <!-- Rarity Codex with ??? Mystery Silhouettes -->
           <div class="space-y-2 pt-2 border-t border-[var(--border)]">
             <div class="flex items-center justify-between">
               <h3 id="lblCodexTitle" class="text-xs font-bold text-[var(--muted-foreground)]"></h3>
               <button id="btnResetProgress" class="text-[11px] text-[var(--muted-foreground)] hover:text-[var(--error)] underline"></button>
             </div>
+            <div id="codexFilterBar" class="flex gap-1 overflow-x-auto no-scrollbar pb-0.5"></div>
             <div id="logList" class="space-y-1.5"></div>
           </div>
         </div>
@@ -298,6 +359,56 @@ export function buildAppShellHTML(appVersion: string, appBuild: number): string 
         <span id="mobTabQuests"></span>
       </button>
     </nav>
+
+    <!-- Challenge Arcade Modal (Daily 2x XP, 60s Time-Attack Rush, 15 Synthesis Puzzles) -->
+    <div id="challengeModal" role="dialog" aria-modal="true" aria-labelledby="lblArcadeTitle" class="hidden fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="w-full sm:max-w-lg max-h-[86dvh] bg-[var(--card)] border-t sm:border border-[var(--border)] rounded-t-2xl sm:rounded-2xl flex flex-col animate-sheet shadow-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <span>🎮</span>
+            <h2 id="lblArcadeTitle" class="text-sm font-bold"></h2>
+          </div>
+          <button id="btnCloseChallengeModal" aria-label="Close Challenge Arcade" class="px-3 py-1 rounded-full bg-[var(--secondary)] text-xs font-semibold"></button>
+        </div>
+
+        <div class="flex-1 overflow-y-auto thin-scroll p-4 pb-6 safe-bottom space-y-3.5 text-xs">
+          <!-- Daily & 60s Rush Hero Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-3 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span id="lblDailyTitle" class="font-bold text-emerald-400"></span>
+                  <span id="dailyStreakBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300"></span>
+                </div>
+                <div id="dailyTargetPreview" class="font-mono font-bold text-sm mt-1"></div>
+                <div id="dailyCluePreview" class="text-[11px] text-[var(--muted-foreground)] mt-0.5 line-clamp-2"></div>
+              </div>
+              <button id="btnStartDaily" class="w-full py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-bold hover:opacity-95 active:scale-95"></button>
+            </div>
+
+            <div class="rounded-xl border border-purple-400/40 bg-purple-500/10 p-3 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <span id="lblRushTitle" class="font-bold text-purple-400"></span>
+                  <span id="rushBestBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300"></span>
+                </div>
+                <p id="lblRushDesc" class="text-[11px] text-[var(--muted-foreground)] mt-1 leading-snug"></p>
+              </div>
+              <button id="btnStartRush" class="w-full py-1.5 rounded-lg bg-purple-500 text-white font-bold hover:opacity-95 active:scale-95"></button>
+            </div>
+          </div>
+
+          <!-- 15 Synthesis Puzzles -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 id="lblPuzzleSection" class="font-bold text-[var(--muted-foreground)]"></h3>
+              <span id="puzzleTotalStars" class="font-mono font-bold text-amber-400"></span>
+            </div>
+            <div id="puzzleList" class="space-y-1.5"></div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Clean Settings & 3D View Drawer Modal -->
     <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="lblSettingsTitle" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">

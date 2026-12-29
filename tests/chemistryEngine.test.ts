@@ -501,3 +501,105 @@ describe('ChemistryEngine — v2.4.0 Cascades, Consumption, VSEPR & Replay', () 
     expect(getReplayRecipeForReaction('ch4_burn')?.length).toBe(2);
   });
 });
+
+describe('GameSystem & Challenge Arcade — v2.5.0 Gameplay Verification', () => {
+  it('classifies reaction rarities and builds full Codex catalog with ??? mystery silhouettes', async () => {
+    const { buildCodexCatalog, getReactionRarity } = await import('../src/engine/gameSystem');
+    expect(getReactionRarity('xe_f')).toBe('legendary');
+    expect(getReactionRarity('cs_h2o')).toBe('legendary');
+    expect(getReactionRarity('p_o')).toBe('legendary');
+    expect(getReactionRarity('alloy_Ag_Au')).toBe('legendary');
+    expect(getReactionRarity('no_to_no2')).toBe('epic');
+    expect(getReactionRarity('plasma_ne')).toBe('epic');
+    expect(getReactionRarity('pb_i_precip')).toBe('rare');
+    expect(getReactionRarity('alloy_Cu_Sn')).toBe('rare');
+    expect(getReactionRarity('h_o')).toBe('common');
+
+    const emptyMap = new Map();
+    const catalog = buildCodexCatalog(emptyMap);
+    expect(catalog.length).toBeGreaterThanOrEqual(60);
+    expect(catalog.every(c => !c.unlocked)).toBe(true);
+    // Highest rarity silhouettes appear first when locked
+    expect(catalog[0].rarity).toBe('legendary');
+  });
+
+  it('scores Synthesis Puzzle attempts with 3-star stoichiometric precision and hint cap', async () => {
+    const { scorePuzzleAttempt, computeComboBonusXp, computeRankInfo } = await import('../src/engine/gameSystem');
+    // Exact par drops, no hint -> 3 stars (150 XP)
+    expect(scorePuzzleAttempt({ drops: 3, parDrops: 3, unreactedRawCount: 0, hintUsed: false })).toEqual({
+      stars: 3,
+      xpReward: 150
+    });
+    // Exact par drops, hint used -> capped at 2 stars (90 XP)
+    expect(scorePuzzleAttempt({ drops: 3, parDrops: 3, unreactedRawCount: 0, hintUsed: true })).toEqual({
+      stars: 2,
+      xpReward: 90
+    });
+    // Slight excess (+2 drops) with leftover raw -> 2 stars
+    expect(scorePuzzleAttempt({ drops: 5, parDrops: 3, unreactedRawCount: 2, hintUsed: false }).stars).toBe(2);
+    // Heavy excess (+5 drops) with leftover raw -> 1 star
+    expect(scorePuzzleAttempt({ drops: 8, parDrops: 3, unreactedRawCount: 4, hintUsed: false }).stars).toBe(1);
+
+    // Combo bonus XP scales cleanly
+    expect(computeComboBonusXp(1, 100)).toBe(0);
+    expect(computeComboBonusXp(2, 100)).toBe(35);
+    expect(computeComboBonusXp(3, 100)).toBe(70);
+
+    // 8-tier chemist rank progression
+    expect(computeRankInfo(0, 'en').level).toBe(1);
+    expect(computeRankInfo(950, 'en').level).toBe(4);
+    expect(computeRankInfo(4000, 'ko').level).toBe(8);
+  });
+
+  it('solves curated Synthesis Puzzles and Daily Puzzle deterministically on ChemistryEngine', async () => {
+    const { SYNTHESIS_PUZZLES, getDailyPuzzle } = await import('../src/data/challenges');
+    expect(SYNTHESIS_PUZZLES.length).toBe(15);
+    expect(getDailyPuzzle('2026-12-29').id).toBe(getDailyPuzzle('2026-12-29').id);
+
+    const eng = new ChemistryEngine();
+    // Solve pz_cesium_water with exact parDrops = 2 (2x Cs in aqueous mode)
+    const csPz = SYNTHESIS_PUZZLES.find(p => p.id === 'pz_cesium_water')!;
+    eng.aqueous = true;
+    eng.addElement('Cs');
+    eng.addElement('Cs');
+    const out = eng.evaluateReactions(false)!;
+    expect(out.record.id).toBe('cs_h2o');
+    expect(
+      csPz.isSolved({
+        lastReactionId: out.record.id,
+        molecules: eng.molecules,
+        aqueous: eng.aqueous,
+        temp: eng.temp,
+        catalyst: eng.catalyst,
+        pH: eng.computePH()
+      })
+    ).toBe(true);
+    // H2 is allowed byproduct so unreactedRawCount is 0 -> 3 stars!
+    const allowed = new Set(csPz.allowedRawByproducts ?? []);
+    const unreacted = eng.molecules.filter(m => m.isRawElement && (!m.rawEl || !allowed.has(m.rawEl))).length;
+    expect(unreacted).toBe(0);
+  });
+
+  it('unlocks achievement badges when gameplay milestones are met', async () => {
+    const { ACHIEVEMENTS } = await import('../src/engine/gameSystem');
+    const ctx = {
+      discoveredIds: new Set(['xe_f', 'alloy_Cu_Sn', 'alloy_Cu_Zn', 'alloy_Cr_Fe', 'hcl_naoh']),
+      maxCombo: 3,
+      puzzleStars: { pz_water: 3 },
+      bestRushScore: 450,
+      dailyStreak: 2,
+      hasCubicCrystal: true,
+      experiencedAcid: true,
+      experiencedBase: true,
+      hasChainReaction: true
+    };
+    const unlockedIds = ACHIEVEMENTS.filter(a => a.check(ctx)).map(a => a.id);
+    expect(unlockedIds).toContain('ach_first_spark');
+    expect(unlockedIds).toContain('ach_rule_breaker');
+    expect(unlockedIds).toContain('ach_perfect_yield');
+    expect(unlockedIds).toContain('ach_combo_3');
+    expect(unlockedIds).toContain('ach_metallurgist');
+    expect(unlockedIds).toContain('ach_ph_virtuoso');
+    expect(unlockedIds).toContain('ach_speed_rush');
+  });
+});

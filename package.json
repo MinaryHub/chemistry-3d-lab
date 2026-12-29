@@ -1,7 +1,7 @@
 {
   "name": "chemistry-3d-lab",
-  "version": "2.4.0",
-  "description": "Interactive 3D Chemistry Reaction Lab Web App (Three.js PBR, 36 Elements, 60+ Reactions, Aqueous pH Lab, Quests, EN/KO)",
+  "version": "2.5.0",
+  "description": "Interactive 3D Chemistry Reaction Lab & Challenge Arcade (Three.js PBR, 36 Elements, 75+ Reactions, Synthesis Puzzles, 60s Time-Attack, Rarity Codex, EN/KO)",
   "author": {
     "name": "MinaryHub",
     "email": "knoxxr@users.noreply.github.com"

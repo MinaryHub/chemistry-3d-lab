@@ -145,3 +145,32 @@ input[type='range'] {
 .animate-sheet {
   animation: sheetUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
+@keyframes floatUpFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.88);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(0px) scale(1.04);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(-22px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-38px) scale(0.96);
+  }
+}
+
+.animate-float-xp {
+  animation: floatUpFade 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-xp {
+    animation-duration: 0.9s;
+  }
+}
